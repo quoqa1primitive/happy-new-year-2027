@@ -1,0 +1,132 @@
+// Each row is a link in a hanging string. The top moves first. A delayed,
+// damped return travels down the string after the leading edge stops.
+function passRoll(outgoing,incoming){
+ const effects=[]
+ for(const [group,enter] of [[outgoing,false],[incoming,true]]){
+   const rows=[...group.querySelectorAll('.row,.upload')]
+   rows.sort((a,b)=>Number(a.dataset.row)-Number(b.dataset.row))
+   rows.forEach((row,j)=>{
+     const t=j/Math.max(rows.length-1,1)
+     const phase=enter?1:-1
+     const curve=(x,y,angle,offset,easing)=>({
+       translate:x+'px '+y+'px',rotate:angle+'deg',offset,easing
+     })
+     const frames=enter?[
+       curve(312,0,0,0,'cubic-bezier(.25,.02,.22,1)'),
+       curve(-8-t*13,-2*t,-2-3*t,.62,'ease-in-out'),
+       curve(3+4*t,0,1+1.4*t,.83,'ease-out'),
+       curve(0,0,0,1,'linear')
+     ]:[
+       curve(0,0,0,0,'ease-out'),
+       curve(5+6*t,0,1+t,.17,'cubic-bezier(.47,0,.72,.5)'),
+       curve(phase*322,-9*t,-5-5*t,1,'linear')
+     ]
+     effects.push(row.animate(frames,{duration:enter?690:420,
+       delay:(enter?145:0)+j*38,fill:'both'}))
+   })
+ }
+ return Promise.all(effects.map(a=>a.finished)).then(()=>{
+   outgoing.remove()
+   effects.forEach(a=>a.cancel())
+ })
+}
+
+// Save the actual presentation timeline in memory. A DOM snapshot is shared
+// for the duration of each animation. No input files or screenshots are retained.
+const tape=(()=>{
+ const frames=[],marks=new Map()
+ let dirty=true,scene,nodes,playing=false,raf=0,lastTime
+ const observer=new MutationObserver(()=>{dirty=true;request()})
+ function request(){
+   if(!playing&&!raf)raf=requestAnimationFrame(record)
+ }
+ function record(now){
+   raf=0
+   if(playing||stage<0||stage>8)return
+   if(dirty||!scene){
+     scene=panel.innerHTML
+     nodes=[...panel.querySelectorAll('*')]
+     dirty=false
+   }
+   const animations=panel.getAnimations({subtree:true})
+   const styles=[],css=[]
+   const seen=new Set()
+   for(const a of animations){
+     if(a.animationName){css.push([a.animationName,a.currentTime]);continue}
+     const node=a.effect.target
+     if(seen.has(node))continue
+     seen.add(node)
+     const s=getComputedStyle(node)
+     styles.push([nodes.indexOf(node),s.transform,s.opacity,s.translate,s.rotate,s.fontFamily])
+   }
+   const previous=frames.at(-1)
+   const dt=lastTime==null?0:Math.min(50,Math.max(0,now-lastTime))
+   frames.push({scene,styles,css,time:(previous?.time??0)+dt})
+   lastTime=now
+   if(animations.some(a=>a.playState==='running'||a.pending))request()
+ }
+ function watch(){
+   dirty=true
+   observer.observe(panel,{childList:true,attributes:true,subtree:true})
+   request()
+ }
+ function mark(i){
+   if(i>=6)return
+   marks.set(i,{index:frames.length,positions:new Map(pile)})
+ }
+ function show(frame){
+   if(frame.scene!==scene){
+     panel.innerHTML=scene=frame.scene
+     nodes=[...panel.querySelectorAll('*')]
+     for(const a of panel.getAnimations({subtree:true}))a.pause()
+   }
+   for(const [index,transform,opacity,translate,rotate,fontFamily] of frame.styles){
+     if(nodes[index])Object.assign(nodes[index].style,{transform,opacity,translate,rotate,fontFamily})
+   }
+   if(frame.css.length)for(const a of panel.getAnimations({subtree:true})){
+     const key=frame.css.find(([name])=>name===a.animationName)
+     if(key)a.currentTime=key[1]
+   }
+ }
+ async function rewind(i){
+   const mark=marks.get(i)
+   if(locked||!mark||playing)return
+   locked=playing=true
+   observer.disconnect()
+   cancelAnimationFrame(raf);raf=0
+   session.abort()
+   panel.inert=true
+   scene=null
+   let cursor=frames.length-1
+   if(!reduced()&&cursor>=mark.index){
+     const end=frames[cursor].time
+     await new Promise(resolve=>{
+       let start
+       function tick(now){
+         start??=now
+         const time=end-(now-start)
+         while(cursor>mark.index&&frames[cursor].time>time)cursor--
+         show(frames[cursor])
+         if(cursor===mark.index)resolve()
+         else requestAnimationFrame(tick)
+       }
+       requestAnimationFrame(tick)
+     })
+   }
+   frames.length=mark.index
+   for(const key of marks.keys())if(key>=i)marks.delete(key)
+   pile.clear()
+   for(const [key,pose] of mark.positions)pile.set(key,pose)
+   values.length=i+1
+   panel.inert=false
+   render(i,true)
+   playing=false
+   lastTime=null
+   watch()
+ }
+ function clear(){
+   observer.disconnect();cancelAnimationFrame(raf)
+   frames.length=0;marks.clear();scene=nodes=null
+ }
+ return {watch,mark,rewind,clear}
+})()
