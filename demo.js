@@ -309,6 +309,7 @@ function result(){
  pile.clear()
  values.length=0
  begin(9)
+ panel.classList.add('result')
  const poses=[
  [2322,98,259,234,[[77,216],[278,172],[48,444],[278,427]]],
  [963,34,237,340,[[47,211],[272,157],[23,503],[302,509]]],
@@ -324,5 +325,11 @@ function result(){
    card.innerHTML='<strong>2027년은 누가 뭐래도 <b>“So What?”</b>하는 태도로</strong>'
    card.append(resultText)
  }
+ const trade=add('section','trade','')
+ if(n)trade.style.marginTop='636px'
+ add('h2','','Show me yours,\nI’ll show you mine.',null,trade)
+ add('p','','서로의 2027년을 살짝 들여다볼까요?',null,trade)
+ const exchange=add('button','','Trade readings with Yutaek ↗',null,trade)
+ exchange.disabled=true
 }
 Promise.all(['18px Orbitron','20px Orbitron','18px Pretendard','22px Shippori'].map(font=>document.fonts.load(font))).then(welcome)

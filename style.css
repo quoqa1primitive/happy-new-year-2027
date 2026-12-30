@@ -59,3 +59,21 @@ body,button{-webkit-font-smoothing:antialiased;font-synthesis:none}
 .edge:nth-child(2){--width:54px;--blur:5px}
 .edge:nth-child(3){--width:34px;--blur:9px}
 .skip{z-index:1}
+
+/* The card stays at the design coordinates. Only the result can scroll. */
+main.result{
+ height:min(874px,calc(100dvh / var(--fit,1)));
+ overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+ scrollbar-width:none;overscroll-behavior:contain
+}
+main.result::-webkit-scrollbar{display:none}
+.result .card{position:relative;top:auto;margin-top:584px}
+.trade{position:relative;margin:42px 20px 0;text-align:center;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+.trade:before{content:"";display:block;width:28px;height:1px;background:currentColor;opacity:.6;margin:0 auto 28px}
+.trade h2{font:400 22px/30px Orbitron;margin:0;white-space:pre-line}
+.trade p{font:400 15px/22px Pretendard;margin:12px 0 18px}
+.trade button{position:relative;font:400 15px/22px Orbitron;min-height:46px;padding:0 17px;border:1px solid;border-radius:24px}
+.trade button:after{inset:0}
+.trade button:disabled{opacity:.72;cursor:default}
+.trade small{display:block;margin-top:10px;font:14px/20px Pretendard}
+.trade button:disabled:before{content:"";display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-1px;background:linear-gradient(currentColor,currentColor) center bottom/12px 9px no-repeat,radial-gradient(ellipse at 50% 100%,transparent 3px,currentColor 3px 4px,transparent 4px) center top/12px 7px no-repeat}
