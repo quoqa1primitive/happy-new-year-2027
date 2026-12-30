@@ -307,7 +307,7 @@ function privacy(pulling=false){
  // Move gradient masks over inert, pre-blurred copies of the stationary page.
  veil.inert=true
  veil.setAttribute('aria-hidden','true')
- for(const radius of [3,8,15]){
+ for(const radius of [1.5,5,11,26]){
    const fog=add('div','fog','',null,veil)
    const copy=panel.cloneNode(true)
    copy.removeAttribute('id')
@@ -343,13 +343,13 @@ function privacy(pulling=false){
  let closing=false,drag=null
  function move(y){
    dlg.style.setProperty('--pull',y+'px')
-   veil.style.setProperty('--pull',y*.46+'px')
+   const progress=Math.max(0,1-y/distance)
+   veil.style.setProperty('--front',38*(1-progress)+'dvh')
+   veil.style.setProperty('--visibility',Math.min(1,progress*9))
  }
  function dismiss(){
    if(closing)return
    closing=true
-   veil.style.removeProperty('--soft')
-   veil.style.removeProperty('--base-y')
    dlg.classList.remove('entering','dragging','open')
    dlg.style.removeProperty('--pull')
    const finish=()=>{if(dlg.open)dlg.close()}
@@ -393,27 +393,21 @@ function privacy(pulling=false){
  }
 
  dlg.showModal()
- void sheet.offsetHeight
+ const distance=dlg.clientHeight-sheet.offsetTop-title.offsetTop
  function open(){
    if(closing)return
    dlg.classList.remove('dragging')
    dlg.classList.add('open','entering')
-   veil.style.removeProperty('--soft')
-   veil.style.removeProperty('--base-y')
    move(0)
    sheet.addEventListener('transitionend',()=>dlg.classList.remove('entering'),{once:true})
  }
  if(!pulling){open();return}
  dlg.classList.add('open','dragging')
- // Start the title at the viewport edge, not a full viewport below its resting position.
- const distance=dlg.clientHeight-sheet.offsetTop-title.offsetTop
+
  function pull(dy){
    const y=Math.max(0,distance-dy)
    move(y)
-   // The base blur reacts immediately, even over the empty red margin.
-   veil.style.setProperty('--base-y','0px')
-   veil.style.setProperty('--soft',Math.min(1,dy/64))
-   veil.style.setProperty('--pull',Math.max(0,y*.46-dy*.65)+'px')
+
  }
  return {pull,open,dismiss}
 }

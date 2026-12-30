@@ -103,32 +103,33 @@ main.result::-webkit-scrollbar{display:none}
 .privacy[open]{display:flex;flex-direction:column}
 .privacy .notice{transform:translateY(105dvh);transition:transform .9s cubic-bezier(.4,0,.35,1)}
 .privacy.open .notice{transform:translateY(var(--pull,0px))}
-.privacy.dragging+.veil .fog,.privacy.dragging .notice{transition:none}
+.privacy.dragging .notice{transition:none}
 .veil,.fog{position:fixed;inset:0;pointer-events:none}
+/* Each successive mask covers only the lower part of the previous blur. */
 .fog{
- background:#c60102;
- mask-image:linear-gradient(transparent var(--start),black calc(var(--start) + 7%));
- mask-size:100% 200%;mask-repeat:no-repeat;mask-position:0 76dvh;
- transition:mask-position .9s cubic-bezier(.4,0,.35,1)
+ background:#c60102;opacity:0;
+ mask-image:linear-gradient(transparent var(--start),black calc(var(--start) + 17dvh));
+ mask-size:100% 110%;mask-repeat:no-repeat;mask-position:0 38dvh;
+ transition:mask-position .9s cubic-bezier(.4,0,.35,1),opacity .25s ease-in .65s
 }
-.privacy.open+.veil .fog{mask-position:0 var(--pull,0px)}
+.privacy.open+.veil .fog{
+ mask-position:0 var(--front,0px);opacity:var(--visibility,1);
+ transition:mask-position .9s cubic-bezier(.4,0,.35,1),opacity .22s ease-out
+}
+.privacy.dragging+.veil .fog{transition:none}
 .reflection{filter:blur(var(--radius))}
-.fog:nth-child(1){--start:7%;opacity:var(--soft,1)}
-.privacy.open+.veil .fog:first-child{mask-position:0 var(--base-y,var(--pull,0px))}
-.privacy:not(.open)+.veil .fog:first-child{opacity:0;mask-position:0 0}
-@media(prefers-reduced-motion:no-preference){.privacy:not(.open)+.veil .fog:first-child{transition:opacity .9s ease-in}}
-.privacy.entering+.veil .fog:first-child{transition:opacity .45s ease-out,mask-position .75s ease-out}
-.privacy.entering+.veil .fog:not(:first-child){transition-duration:.92s}
-
-.fog:nth-child(2){--start:12%}
-.fog:nth-child(3){--start:17%}
+.fog:nth-child(1){--start:6dvh}
+.fog:nth-child(2){--start:16dvh}
+.fog:nth-child(3){--start:30dvh}
+.fog:nth-child(4){--start:49dvh}
 .privacy .notice{
  flex:none;position:relative;max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:none;width:min(345px,calc(100% - 56px));margin:auto;
  padding:max(24px,env(safe-area-inset-top)) 0 max(36px,env(safe-area-inset-bottom));
  font:14px/21px Pretendard;word-break:keep-all;overflow-wrap:anywhere
 }
 @media(prefers-reduced-motion:no-preference){
- .privacy.entering .notice,.privacy.entering+.veil .fog{
+ .privacy.open.entering+.veil .fog{transition:mask-position 1.05s cubic-bezier(.37,0,.23,1),opacity .22s ease-out}
+ .privacy.entering .notice{
    transition-duration:1.15s;transition-timing-function:cubic-bezier(.37,0,.23,1)
  }
 }
