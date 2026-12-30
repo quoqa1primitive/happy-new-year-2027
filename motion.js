@@ -71,7 +71,7 @@ const tape=(()=>{
    request()
  }
  function mark(i){
-   if(i>=6)return
+   if(i>=7)return
    marks.set(i,{index:frames.length,positions:new Map(pile)})
  }
  function show(frame){
@@ -100,11 +100,15 @@ const tape=(()=>{
    let cursor=frames.length-1
    if(!reduced()&&cursor>=mark.index){
      const end=frames[cursor].time
+     const span=end-frames[mark.index].time
+     const duration=Math.max(1,Math.min(2200,span*.36))
      await new Promise(resolve=>{
        let start
        function tick(now){
          start??=now
-         const time=end-(now-start)
+         const t=Math.min(1,(now-start)/duration)
+         const time=end-span*(.28*t+.72*t*t)
+         if(t===1)cursor=mark.index
          while(cursor>mark.index&&frames[cursor].time>time)cursor--
          show(frames[cursor])
          if(cursor===mark.index)resolve()

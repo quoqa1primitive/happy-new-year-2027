@@ -7,7 +7,7 @@ addEventListener('resize',resize)
 const range=(n,start=0)=>Array.from({length:n},(_,i)=>start+i)
 const choices=[range(127,1900),'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),[],range(24),range(60),['Male','Female','Non-binary'],'INFJ INFP INTJ INTP ISFJ ISFP ISTJ ISTP ENFJ ENFP ENTJ ENTP ESFJ ESFP ESTJ ESTP'.split(' ')]
 const defaults=[1960,'MAR',17,12,12,'Female','INTJ']
-const gradients=[143.738,141.527,137.755,135.39,138.203,150]
+const gradients=[143.738,141.527,137.755,135.39,138.203,150,143.74]
 const values=[]
 let stage,session,locked=false
 function label(i,v){
@@ -30,7 +30,7 @@ function begin(i){
  stage=i
  locked=false
  panel.replaceChildren()
- for(let j=0;j<6;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-264:0)
+ for(let j=0;j<7;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-264:0)
 }
 // Unrotated component sizes from the 402px frame. For other strings use Hug contents.
 function sizePebble(el,i,v){
@@ -56,7 +56,7 @@ async function choose(i,v,freeze){
  tape.mark(i)
  values[i]=v
  panel.querySelectorAll('.ready,.skip').forEach(n=>n.remove())
- if(i<6&&v!=null){
+ if(i<7&&v!=null){
    await fall(stone(i),i)
  }
  render(i===3&&v===null?5:i+1)
@@ -112,7 +112,7 @@ const dialProbe=createDialProbe()
 function wheel(track,i,edit,signal,entering){
  const list=choices[i],gender=i===5,limit=gender?1:2
  const cx=i===1?201:202
- let position=list.indexOf(values[i]??defaults[i]),initial=i===0&&!edit
+ let position=list.indexOf(values[i]??defaults[i])
  let timer,raf,ready,drag,lastWheel=0,target=position
  let centered=Math.round(position)
  const rows=new Map()
@@ -124,10 +124,9 @@ function wheel(track,i,edit,signal,entering){
      dialProbe?.pulse(drag?'drag':'settle')
    }
    const first=Math.floor(position-limit),last=Math.ceil(position+limit)
-   track.classList.toggle('initial',initial)
    for(const [j,el] of rows)if(j<first||j>last){el.remove();rows.delete(j)}
    const sizes=[22,20,13,13],alphas=[1,.7,.5,0]
-   const heights=initial?[409,338.5,274.5,210]:[400,333.5,273,212.5]
+   const heights=[400,333.5,273,212.5]
    for(let j=first;j<=last;j++){
      let el=rows.get(j)
      if(!el){
@@ -143,7 +142,7 @@ function wheel(track,i,edit,signal,entering){
      el.style.opacity=ready&&u===0?0:alpha
      const base=Number.isInteger(position)?sizes[k]:22
      el.style.fontSize=base+'px'
-     el.style.height=(initial?[32,29,19]:[28,25,16])[Number.isInteger(position)?k:0]+'px'
+     el.style.height=[28,25,16][Number.isInteger(position)?k:0]+'px'
      el.style.lineHeight=el.style.height
      el.style.transform=`translate3d(-50%,${y-185-parseFloat(el.style.height)/2}px,0) scale(${lerp(sizes)/base})`
      el.tabIndex=u<.5?0:-1
@@ -159,7 +158,6 @@ function wheel(track,i,edit,signal,entering){
    const center=rows.get(position)
    const oldTransform=center.style.transform
    const startFont=getComputedStyle(center).fontFamily
-   initial=false
    ready=add('button','ready',label(i,list[mod(position)]))
    sizePebble(ready,i,list[mod(position)])
    ready.style.left=cx+'px'
@@ -183,7 +181,6 @@ function wheel(track,i,edit,signal,entering){
  }
  function settle(to,duration){
    cancel()
-   initial=false
    const from=position,start=performance.now()
    target=Math.round(to)
    function tick(now){
@@ -212,7 +209,7 @@ function wheel(track,i,edit,signal,entering){
    if(!drag||drag.id!==e.pointerId)return
    const delta=(drag.y-e.clientY)/drag.scale
    if(!drag.moved&&Math.abs(delta)<3)return
-   if(!drag.moved){cancel();initial=false;drag.moved=true}
+   if(!drag.moved){cancel();drag.moved=true}
    const dt=e.timeStamp-drag.time
    if(dt>0){
      const speed=(drag.last-e.clientY)/fit()/dt
@@ -240,7 +237,7 @@ function wheel(track,i,edit,signal,entering){
    if(!delta)return
    if(Math.abs(delta)>=80&&e.timeStamp-lastWheel>90)settle(Math.round(target)+Math.sign(delta),260)
    else{
-     cancel();initial=false;position+=delta/66.5;target=position;paint()
+     cancel();position+=delta/66.5;target=position;paint()
      timer=setTimeout(()=>settle(position,220),90)
    }
    lastWheel=e.timeStamp
