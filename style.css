@@ -135,6 +135,7 @@ main.result::-webkit-scrollbar{display:none}
 }
 .privacy h2{margin:8px 0 18px;font:600 15px/19px Orbitron;outline:none}
 .privacy .notice span{display:block}
+.privacy .notice [lang=en]{font-family:Orbitron,sans-serif;word-break:normal}
 .privacy .notice [lang=ko]{margin-top:4px;font-family:Pretendard}
 .privacy p{margin:14px 0 0}
 @media(prefers-reduced-motion:reduce){.veil .fog,.privacy .notice{transition:none!important}}
