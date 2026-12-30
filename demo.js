@@ -8,6 +8,7 @@ const range=(n,start=0)=>Array.from({length:n},(_,i)=>start+i)
 const choices=[range(127,1900),'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),[],range(24),range(60),['Male','Female','Non-binary'],'INFJ INFP INTJ INTP ISFJ ISFP ISTJ ISTP ENFJ ENFP ENTJ ENTP ESFJ ESFP ESTJ ESTP'.split(' ')]
 const defaults=[1960,'MAR',17,12,12,'Female','INTJ']
 const gradients=[143.738,141.527,137.755,135.39,138.203,150,143.74]
+const freezeDelay=1000
 const values=[]
 let stage,session,locked=false
 function label(i,v){
@@ -55,6 +56,16 @@ async function choose(i,v,freeze){
  if(freeze)await freeze
  tape.mark(i)
  values[i]=v
+ const pebble=panel.querySelector('.ready')
+ if(pebble&&v!=null){
+   // Keep the recess on the departing row so it follows the roll in both directions.
+   const row=panel.querySelector('.track .row[tabindex="0"]')
+   row.getAnimations().forEach(a=>a.cancel())
+   row.classList.add('recess')
+   row.disabled=true
+   row.textContent=''
+   row.style.cssText=`left:${pebble.offsetLeft}px;top:${pebble.offsetTop-row.parentElement.offsetTop}px;width:${pebble.offsetWidth}px;height:${pebble.offsetHeight}px;transform:translateX(-50%)`
+ }
  panel.querySelectorAll('.ready,.skip').forEach(n=>n.remove())
  if(i<7&&v!=null){
    await fall(stone(i),i)
@@ -67,9 +78,9 @@ function render(i,edit=false){
  if(i===8)return shake()
  if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"));return}
  if(i===2)choices[2]=range(days(),1)
- add('h1','',['Birth year','Birth month','Day of birth','Birth hour','Birth minute','Gender','Your MBTI'][i])
+ add('h1','',i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI')
  if([3,4,5].includes(i)){
-   const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':i===3?'Skip birth time':'Skip minutes')
+   const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':"I don't know")
    skip.onclick=()=>choose(i,null)
  }
  if(i===0&&!edit)add('p','hint','위아래로 돌리고, 가운데를 톡.',190)
@@ -177,7 +188,7 @@ function wheel(track,i,edit,signal,entering){
  function rest(){
    position=target=Math.round(position)
    paint()
-   timer=setTimeout(form,1000)
+   timer=setTimeout(form,freezeDelay)
  }
  function settle(to,duration){
    cancel()
@@ -264,7 +275,7 @@ function privacy(){
  dlg.setAttribute('aria-labelledby',title.id)
  const lines=service?service.notice:[
   '지금은 예시 부적을 보는 체험판이에요. 입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
-  '입력 내용은 되감기를 위해 잠시 기억하고, 결과를 열거나 페이지를 나가면 비워요. 첨부 자료를 읽거나 OpenAI에 보내지 않아요.',
+  '입력 내용은 되감기를 위해 잠시 기억하고, 결과를 열거나 페이지를 나가면 비워요. 파일은 이 기기에서만 미리 볼 수 있어요. 입력 내용과 파일을 OpenAI에 보내지 않아요.',
   '제작자에게 입력값이나 풀이가 자동으로 전달되지 않아요. 현재 풀이 교환은 준비 중이에요.',
   '사이트를 열면 호스팅 서비스인 GitHub Pages에 접속 기록이 남을 수 있어요.'
  ]
@@ -277,28 +288,42 @@ function privacy(){
 function privacyLink(y){
  add('button','center link privacy-link','how your data is used',y).onclick=privacy
 }
+function freezeButton(button){
+ const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},freezeDelay)
+ session.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
+}
 function report(){
  reportFile=null
  add('h1','','Got a saju reading?')
  const group=add('div','report','')
- add('p','hint',service?'전에 받아둔 사주 풀이가 있다면\n그때 들었던 이야기까지 이어서 풀어볼게요.':'체험판에서는 파일을 읽지 않아요.',196,group)
+ const hint=add('p','hint',service?'전에 받아둔 사주 풀이가 있다면\n그때 들었던 이야기까지 이어서 풀어볼게요.':'파일은 이 기기에서만 미리 볼 수 있어요.\n예시 풀이에는 반영되지 않아요.',196,group)
  const file=add('input','','',null,group)
  file.type='file';file.hidden=true
  file.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt'
- const pick=add('button','center link upload','Choose a file',352,group)
- pick.disabled=!service
- pick.onclick=()=>{if(!locked&&service)file.click()}
- file.onchange=()=>{
+ const pick=add('button','center ready pick upload','Choose a file',343.5,group)
+ freezeButton(pick)
+ pick.onclick=()=>{if(!locked)file.click()}
+ file.onchange=async()=>{
    const chosen=file.files[0];file.value=''
-   if(!service||!chosen)return
+   if(locked||!chosen)return
    if(!chosen.size||chosen.size>10*1024*1024){
-     pick.textContent='Try again'
+     hint.textContent='내용이 있는 10MB 이하 파일을 선택해 주세요.'
      return
    }
-   reportFile=chosen
+   if(service)reportFile=chosen
+   else{
+     locked=true
+     try{
+       const {preview}=await import('./preview.mjs?v=16')
+       if(!await preview(chosen))return
+     }catch{
+       hint.textContent='미리보기를 열 수 없어요. 다시 시도해 주세요.'
+       return
+     }finally{locked=false}
+   }
    render(8)
  }
- add('button','center link upload','Skip',420,group).onclick=()=>{if(!locked)render(8)}
+ add('button','center link upload','No thanks',420,group).onclick=()=>{if(!locked)render(8)}
 }
 function profile(){
  const [year,month,day,h,m,gender,mbti]=values
@@ -390,7 +415,9 @@ curious about what
 the new year holds for you?
 
 let’s find out.`)
- add('button','center link','let me in',548).onclick=()=>{tape.watch();render(0)}
+ const enter=add('button','center ready enter','let me in',537)
+ freezeButton(enter)
+ enter.onclick=()=>{tape.watch();render(0)}
  privacyLink(602)
 }
 Promise.all(['18px Orbitron','20px Orbitron','18px Pretendard','22px Shippori'].map(font=>document.fonts.load(font))).then(welcome)
