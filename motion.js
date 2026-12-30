@@ -31,32 +31,37 @@ async function pitchDown(departure){
 
 // Each row is a link in a hanging string. The top moves first. A delayed,
 // damped return travels down the string after the leading edge stops.
-function passRoll(outgoing,incoming){
+function passRoll(outgoing,incoming,previous,next){
  const effects=[]
  for(const [group,enter] of [[outgoing,false],[incoming,true]]){
    const rows=[...group.querySelectorAll('.row,.upload')]
    rows.sort((a,b)=>Number(a.dataset.row)-Number(b.dataset.row))
+   const count=rows.length
+   if(previous)rows.push(enter?next:previous)
+   if(enter)rows.push(...group.querySelectorAll('.hint'))
    rows.forEach((row,j)=>{
-     const t=j/Math.max(rows.length-1,1)
+     const heading=j>=count
+     const t=heading?0:j/Math.max(count-1,1)
      const phase=enter?1:-1
      const curve=(x,y,angle,offset,easing)=>({
        translate:x+'px '+y+'px',rotate:angle+'deg',offset,easing
      })
      const frames=enter?[
-       curve(312,0,0,0,'cubic-bezier(.25,.02,.22,1)'),
+       curve(heading?402:312,0,0,0,'cubic-bezier(.25,.02,.22,1)'),
        curve(-8-t*13,-2*t,-2-3*t,.62,'ease-in-out'),
        curve(3+4*t,0,1+1.4*t,.83,'ease-out'),
        curve(0,0,0,1,'linear')
      ]:[
        curve(0,0,0,0,'ease-out'),
        curve(5+6*t,0,1+t,.17,'cubic-bezier(.47,0,.72,.5)'),
-       curve(phase*322,-9*t,-5-5*t,1,'linear')
+       curve(phase*(heading?402:322),-9*t,-5-5*t,1,'linear')
      ]
      effects.push(row.animate(frames,{duration:enter?690:420,
-       delay:(enter?145:0)+j*38,fill:'both'}))
+       delay:heading?(enter?280+38*(j-count):0):(enter?145:0)+j*38,fill:'both'}))
    })
  }
  return Promise.all(effects.map(a=>a.finished)).then(()=>{
+   previous?.remove()
    outgoing.remove()
    effects.forEach(a=>a.cancel())
  })

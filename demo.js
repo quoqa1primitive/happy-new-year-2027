@@ -76,6 +76,7 @@ async function choose(i,v,freeze){
 }
 function render(i,edit=false){
  const old=panel.querySelector('.track')
+ const previous=panel.querySelector('h1')
  const departure=i===8&&stage===7&&!reduced()?[...panel.querySelectorAll('h1,.report')]:null
  if(departure){
    const pick=panel.querySelector('.pick')
@@ -83,7 +84,7 @@ function render(i,edit=false){
  }
  begin(i)
  if(i===8)return shake(departure)
- if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"));return}
+ if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"),previous);return}
  if(i===2)choices[2]=range(days(),1)
  const heading=i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI'
  add('h1','',heading).lang='en'
@@ -94,14 +95,20 @@ function render(i,edit=false){
  const track=add('div','track','')
  const entering=old&&!edit&&!reduced()
  const startTimer=wheel(track,i,edit,session.signal,entering)
- if(entering)transition(old,track).then(startTimer)
+ if(entering)transition(old,track,previous).then(startTimer)
 }
-function transition(old,incoming){
+function transition(old,incoming,previous){
  locked=true
  old.className='leaving'
  old.style.pointerEvents='none'
  panel.append(old)
- return passRoll(old,incoming).then(()=>{locked=false})
+ const next=panel.querySelector('h1')
+ const change=previous&&previous.textContent!==next.textContent
+ if(change){
+   previous.setAttribute('aria-hidden','true')
+   panel.append(previous)
+ }
+ return passRoll(old,incoming,change?previous:null,next).then(()=>{locked=false})
 }
 // Continuous item coordinate. Each DOM row stays attached to its value during a drag.
 // Test only. A DOM switch change does not confirm physical haptic feedback.
@@ -289,15 +296,19 @@ function wheel(track,i,edit,signal,entering){
 // supply a same-origin adapter and a compatible CSP. Never enable via query strings.
 const service=window.cardService
 let reportFile=null
-function privacy(event){
- const dlg=add('dialog','privacy data-card','',null,document.body)
- const title=add('h2','','how your data is used',null,dlg)
- title.id='privacy-title'
- if(event?.detail>0){
-   title.tabIndex=-1
-   title.autofocus=true
-   title.style.outline="none"
+function privacy(){
+ const dlg=add('dialog','privacy','',null,document.body)
+ for(const radius of [3,8,18]){
+   const fog=add('div','fog','',null,dlg)
+   fog.style.setProperty('--radius',radius+'px')
  }
+ const sheet=add('div','notice','',null,dlg)
+ const handle=add('button','grip','',null,sheet)
+ handle.setAttribute('aria-label','Close')
+ const title=add('h2','','how your data is used',null,sheet)
+ title.id='privacy-title'
+ title.tabIndex=-1
+ title.autofocus=true
  dlg.setAttribute('aria-labelledby',title.id)
  const lines=service?service.notice:[
   '지금은 예시 부적을 보는 체험판이에요. 입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
@@ -305,11 +316,54 @@ function privacy(event){
   '제작자에게 입력값이나 풀이가 자동으로 전달되지 않아요. 현재 풀이 교환은 준비 중이에요.',
   '사이트를 열면 호스팅 서비스인 GitHub Pages에 접속 기록이 남을 수 있어요.'
  ]
- for(const line of lines)add('p','',line,null,dlg)
- const close=add('button','link','Close',null,dlg)
- close.onclick=()=>dlg.close()
+ for(const line of lines)add('p','',line,null,sheet)
+ let closing=false,drag=null
+ function move(y){
+   dlg.style.setProperty('--pull',y+'px')
+   panel.style.setProperty('--softness',Math.max(0,12*(1-y/(dlg.clientHeight*.6)))+'px')
+ }
+ function dismiss(){
+   if(closing)return
+   closing=true
+   dlg.classList.remove('dragging','open')
+   dlg.style.removeProperty('--pull')
+   const finish=()=>{if(dlg.open)dlg.close()}
+   if(reduced())finish()
+   else Promise.allSettled(sheet.getAnimations().map(a=>a.finished)).then(finish)
+ }
+ handle.onclick=dismiss
+ dlg.oncancel=e=>{e.preventDefault();dismiss()}
  dlg.onclose=()=>dlg.remove()
+ dlg.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0||closing)return
+   drag={id:e.pointerId,start:e.clientY,scroll:dlg.scrollTop,y:0,time:e.timeStamp}
+ }
+ dlg.onpointermove=e=>{
+   if(!drag||drag.id!==e.pointerId||closing)return
+   const delta=e.clientY-drag.start
+   if(!drag.active){
+     if(Math.abs(delta)<5)return
+     drag.active=true
+     dlg.setPointerCapture(e.pointerId)
+     dlg.classList.add('dragging')
+   }
+   dlg.scrollTop=Math.max(0,drag.scroll-delta)
+   drag.y=drag.scroll>1?0:Math.max(0,delta)
+   move(drag.y)
+ }
+ dlg.onpointerup=dlg.onpointercancel=e=>{
+   if(!drag||drag.id!==e.pointerId)return
+   const {y,time}=drag
+   drag=null
+   dlg.classList.remove('dragging')
+   if(e.type==='pointerup'&&(y>Math.min(125,dlg.clientHeight*.16)||y>36&&y/(e.timeStamp-time)>.55))dismiss()
+   else move(0)
+ }
+ panel.style.removeProperty('--softness')
  dlg.showModal()
+ dlg.scrollTop=0
+ void sheet.offsetHeight
+ dlg.classList.add('open')
 }
 function privacyLink(y){
  add('button','center link privacy-link','how your data is used',y).onclick=privacy
@@ -367,14 +421,25 @@ function requestMotionOnEntry(){
  }catch{return Promise.resolve(false)}
 }
 // Only fresh IMU samples count. Brief zero crossings occur between strokes.
-function shakeDetector(){
- let start,stroke,active
- function reset(){start=stroke=active=null}
+function shakeDetector(onStop=()=>{}){
+ let start,stroke,active,timer
+ function reset(){
+   clearTimeout(timer)
+   start=stroke=active=null
+ }
+ function stop(){
+   if(stroke&&stroke.time>start)onStop()
+   reset()
+ }
  function sample(a,now){
    const strength=Math.hypot(...a)
-   if(stroke&&(now-active>180||now-stroke.time>450))reset()
+   if(stroke&&(now-active>180||now-stroke.time>450))stop()
    if(strength<3)return false
    active=now
+   if(stroke&&stroke.time>start){
+     clearTimeout(timer)
+     timer=setTimeout(stop,Math.min(181,451-(now-stroke.time)))
+   }
    if(strength<5.5)return false
    if(!stroke){
      start=now
@@ -384,6 +449,8 @@ function shakeDetector(){
    const dot=a.reduce((sum,v,i)=>sum+v*stroke.a[i],0)
    if(now-stroke.time>=65&&dot<-.35*strength*stroke.strength){
      stroke={a,time:now,strength}
+     clearTimeout(timer)
+     timer=setTimeout(stop,181)
    }else if(dot>0&&strength>stroke.strength){
      stroke.a=a
      stroke.strength=strength
@@ -395,11 +462,11 @@ function shakeDetector(){
 function shake(departure){
  const signal=session.signal
  const button=add('button','center','Shake your fate.',508)
- const tap=add('button','center link sub','or tap to reveal',545)
+ button.setAttribute('aria-live','polite')
  if(service){
    add('p','hint',service.beforeSend,602)
    privacyLink(704)
- }else add('p','hint','지금은 예시 부적을 보는 체험판이에요.',612)
+ }
  if(departure){
    locked=true
    pitchDown(departure).then(()=>{if(!signal.aborted)locked=false})
@@ -423,12 +490,14 @@ function shake(departure){
      add('button','center link','Try again',410).onclick=welcome
    }
  }
- tap.onclick=finish
  const blocked=()=>locked||signal.aborted||document.hidden||document.querySelector('dialog[open]')
  function listen(){
    if(signal.aborted)return
    let gravity,lastSample=-Infinity,hasLinear=false
-   const sustained=shakeDetector()
+   const sustained=shakeDetector(()=>{
+     if(!blocked())button.textContent='Shake longer'
+   })
+   signal.addEventListener('abort',sustained.reset,{once:true})
    const vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null
    function reset(){gravity=null;lastSample=-Infinity;sustained.reset()}
    document.addEventListener('visibilitychange',reset,{signal})
@@ -457,7 +526,7 @@ function shake(departure){
  motionPermission.then(allowed=>{
    if(signal.aborted)return
    if(allowed)listen()
-   else{button.textContent='Tap to reveal';tap.remove()}
+   else button.classList.add('link')
  })
 }
 function clearInputs(){
@@ -478,7 +547,8 @@ function welcome(){
  add('p','intro',`welcome to 2027.
 
 curious about what
-the new year holds for you?
+the new year holds
+for you?
 
 let’s find out.`)
  const enter=add('button','center ready enter','let me in',537)
