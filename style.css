@@ -20,7 +20,7 @@ button.link:enabled:active{
 }
 .track,.leaving{position:absolute;inset:185px 0 280px;touch-action:none}
 .row{position:absolute;top:0;width:max-content;height:28px;line-height:28px;font-size:22px;transform-origin:center;will-change:transform,opacity}
-.skip,.upload.link{opacity:.7}
+.skip,.report .upload:last-child{opacity:.7}
 .skip{top:575px}
 .gender{top:519px}
 .stone,.ready:before,.card,.privacy.data-card{
@@ -126,15 +126,4 @@ main.result::-webkit-scrollbar{display:none}
 .preview small{display:block;margin:14px 0}
 .preview footer{display:flex;justify-content:space-between}
 
-.camera-scene,.camera-plane{position:absolute;inset:0;pointer-events:none}
-.camera-plane,.camera-rim{transform-style:preserve-3d}
-.camera-plane{will-change:transform;transform-origin:0 0}
-.camera-rim,.camera-rim i{position:absolute;border-radius:16px}
-@property --rim-light{syntax:"<number>";inherits:true;initial-value:0}
-@keyframes rimLight{
- 0%,100%{--rim-light:0}
- 28%{--rim-light:.85}
- 60%{--rim-light:.58}
-}
-.camera-rim i{inset:0;opacity:var(--rim-light);box-shadow:inset 0 -2px 3px rgb(255 179 115 / 31%),inset 0 1px 2px rgb(114 8 3 / 22%)}
-.camera-rim i:last-child{box-shadow:inset 0 -1px 1px rgb(255 213 157 / 67%),0 4px 6px rgb(100 0 0 / 17%)}
+.camera-plane{position:absolute;inset:0;transform-origin:50% 50%;pointer-events:none;will-change:transform}

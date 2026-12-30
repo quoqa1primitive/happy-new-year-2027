@@ -76,7 +76,7 @@ async function choose(i,v,freeze){
 }
 function render(i,edit=false){
  const old=panel.querySelector('.track')
- const departure=i===8&&stage===7&&!reduced()&&window.CardThree?[...panel.querySelectorAll('h1,.report')]:null
+ const departure=i===8&&stage===7&&!reduced()?[...panel.querySelectorAll('h1,.report')]:null
  if(departure){
    const pick=panel.querySelector('.pick')
    if(pick?.classList.contains('freezing'))pick.classList.replace('freezing','frozen')
