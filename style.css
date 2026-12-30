@@ -119,9 +119,11 @@ main.result::-webkit-scrollbar{display:none}
 .trade small{margin-top:14px}
 .ready.enter,.ready.pick{left:50%}
 @media(prefers-reduced-motion:no-preference){
- .pick:not(.freezing):before{opacity:0}
+ .pick:not(.freezing,.frozen):before{opacity:0}
 }
 .preview canvas{display:block;max-width:100%;max-height:44dvh;margin:auto}
 .preview pre{max-height:42dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .preview small{display:block;margin:14px 0}
 .preview footer{display:flex;justify-content:space-between}
+
+.camera-plane{position:absolute;inset:0;transform-origin:50% 50%;pointer-events:none;will-change:transform}

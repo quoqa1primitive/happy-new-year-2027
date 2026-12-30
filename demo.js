@@ -76,8 +76,13 @@ async function choose(i,v,freeze){
 }
 function render(i,edit=false){
  const old=panel.querySelector('.track')
+ const departure=i===8&&stage===7&&!reduced()?[...panel.querySelectorAll('h1,.report')]:null
+ if(departure){
+   const pick=panel.querySelector('.pick')
+   if(pick?.classList.contains('freezing'))pick.classList.replace('freezing','frozen')
+ }
  begin(i)
- if(i===8)return shake()
+ if(i===8)return shake(departure)
  if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"));return}
  if(i===2)choices[2]=range(days(),1)
  const heading=i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI'
@@ -379,13 +384,7 @@ function shakeDetector(){
  }
  return {reset,sample}
 }
-function shake(){
- if(!reduced()){
-   locked=true
-   Promise.all([...panel.querySelectorAll('.stone')].map(n=>n.animate(
-     [{translate:'0 264px'},{translate:'0 0'}],{duration:520,easing:'ease-in-out'}).finished))
-     .then(()=>locked=false)
- }
+function shake(departure){
  const signal=session.signal
  const button=add('button','center','Shake your fate.',508)
  const tap=add('button','center link sub','or tap to reveal',545)
@@ -393,6 +392,10 @@ function shake(){
    add('p','hint',service.beforeSend,602)
    privacyLink(704)
  }else add('p','hint','지금은 예시 부적을 보는 체험판이에요.',612)
+ if(departure){
+   locked=true
+   pitchDown(departure).then(()=>{if(!signal.aborted)locked=false})
+ }
  const drive=reduced()?null:shakeWorld(signal)
  const finish=async()=>{
    if(locked||signal.aborted||document.querySelector('dialog[open]'))return

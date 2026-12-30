@@ -1,3 +1,34 @@
+// Two views separated by 38 degrees, rotating around the same optical centre.
+// The pile stays in focus between the two views. Project the entire group
+// together so contacts and angles are preserved through the camera move.
+async function pitchDown(departure){
+ const stones=[...panel.querySelectorAll('.stone')]
+ const arrival=[...panel.children].filter(el=>!el.classList.contains('stone'))
+ function plane(children){
+   const layer=add('div','camera-plane','')
+   layer.inert=true
+   layer.append(...children)
+   return layer
+ }
+ const top=plane(departure),bottom=plane(arrival),pilePlane=plane(stones)
+ const timing={duration:960,easing:'cubic-bezier(.42,0,.2,1)',fill:'both'}
+ const view=angle=>`perspective(760px) translateZ(760px) rotateX(${angle}deg) translateZ(-760px)`
+ const frames=Array.from({length:49},(_,j)=>{
+   const t=j/48,arc=Math.sin(Math.PI*t)
+   // Ease the near plane into a front-facing view at each end of the arc.
+   const transform=`perspective(760px) translateY(${264*(1-t)}px) translateZ(${-28*arc}px) rotateX(${-17*arc}deg)`
+   return {offset:t,transform}
+ })
+ const moves=[
+   top.animate([{transform:view(0)},{transform:view(-38)}],timing),
+   bottom.animate([{transform:view(38)},{transform:view(0)}],timing),
+   pilePlane.animate(frames,timing)
+ ]
+ await Promise.all(moves.map(a=>a.finished))
+ if(top.isConnected)panel.replaceChildren(...stones,...arrival)
+ moves.forEach(a=>a.cancel())
+}
+
 // Each row is a link in a hanging string. The top moves first. A delayed,
 // damped return travels down the string after the leading edge stops.
 function passRoll(outgoing,incoming){
