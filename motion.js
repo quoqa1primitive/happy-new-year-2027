@@ -36,12 +36,16 @@ function passRoll(outgoing,incoming,previous,next){
  for(const [group,enter] of [[outgoing,false],[incoming,true]]){
    const rows=[...group.querySelectorAll('.row,.upload')]
    rows.sort((a,b)=>Number(a.dataset.row)-Number(b.dataset.row))
+   // The skip control is a sibling so it stays outside the wheel's drag area.
+   const tail=enter&&group.matches('.track')&&panel.querySelector('.skip')
+   const lastRoll=Math.max(rows.length-1,1)
+   if(tail)rows.push(tail)
    const count=rows.length
    if(previous)rows.push(enter?next:previous)
    if(enter)rows.push(...group.querySelectorAll('.hint'))
    rows.forEach((row,j)=>{
      const heading=j>=count
-     const t=heading?0:j/Math.max(count-1,1)
+     const t=heading?0:Math.min(j/lastRoll,1)
      const phase=enter?1:-1
      const curve=(x,y,angle,offset,easing)=>({
        translate:x+'px '+y+'px',rotate:angle+'deg',offset,easing
