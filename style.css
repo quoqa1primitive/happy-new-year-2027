@@ -152,6 +152,7 @@ main.result::-webkit-scrollbar{display:none}
 .domains section{margin-top:24px}
 .domains h4{font-size:16px;font-weight:600;margin-bottom:6px}
 .domains blockquote{padding-left:12px;border-left:2px solid;margin-bottom:8px}
+.reading .why{margin-top:10px}
 .domains p+p{margin-top:4px}
 .trade small{margin-top:14px}
 .ready.enter,.ready.pick{left:50%}
