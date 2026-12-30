@@ -289,10 +289,15 @@ function wheel(track,i,edit,signal,entering){
 // supply a same-origin adapter and a compatible CSP. Never enable via query strings.
 const service=window.cardService
 let reportFile=null
-function privacy(){
+function privacy(event){
  const dlg=add('dialog','privacy data-card','',null,document.body)
  const title=add('h2','','how your data is used',null,dlg)
  title.id='privacy-title'
+ if(event?.detail>0){
+   title.tabIndex=-1
+   title.autofocus=true
+   title.style.outline="none"
+ }
  dlg.setAttribute('aria-labelledby',title.id)
  const lines=service?service.notice:[
   '지금은 예시 부적을 보는 체험판이에요. 입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
