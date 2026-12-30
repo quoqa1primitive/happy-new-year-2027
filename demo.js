@@ -24,6 +24,7 @@ function add(tag,cls,text,top,parent=panel){
  return el
 }
 function begin(i){
+ if(i<7)reportFile=null
  session?.abort()
  session=new AbortController()
  stage=i
@@ -66,11 +67,13 @@ function render(i,edit=false){
  if(i===8)return shake()
  if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"));return}
  if(i===2)choices[2]=range(days(),1)
- add('h1','',i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI')
+ add('h1','',['Birth year','Birth month','Day of birth','Birth hour','Birth minute','Gender','Your MBTI'][i])
  if([3,4,5].includes(i)){
-   const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':'I don’t know')
+   const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':i===3?'Skip birth time':'Skip minutes')
    skip.onclick=()=>choose(i,null)
  }
+ if(i===0&&!edit)add('p','hint','위아래로 돌리고, 가운데를 톡.',190)
+ if(i===1&&!edit)add('p','hint','아래 구슬을 누르면 그 단계로 돌아가요.\n그 뒤의 답은 다시 골라요.',190)
  const track=add('div','track','')
  const entering=old&&!edit&&!reduced()
  const startTimer=wheel(track,i,edit,session.signal,entering)
@@ -253,14 +256,58 @@ function wheel(track,i,edit,signal,entering){
  else if(entering){paint();return rest}
  else rest()
 }
+// Public GitHub Pages always uses bundled examples. A private build must explicitly
+// supply a same-origin adapter and a compatible CSP. Never enable via query strings.
+const service=window.cardService
+let reportFile=null
+function privacy(){
+ const dlg=add('dialog','privacy','',null,document.body)
+ const title=add('h2','','how your data is used',null,dlg)
+ title.id='privacy-title'
+ dlg.setAttribute('aria-labelledby',title.id)
+ const lines=service?service.notice:[
+  '지금은 예시 부적을 보는 체험판이에요. 입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
+  '입력 내용은 되감기를 위해 잠시 기억하고, 결과를 열거나 페이지를 나가면 비워요. 첨부 자료를 읽거나 OpenAI에 보내지 않아요.',
+  '제작자에게 입력값이나 풀이가 자동으로 전달되지 않아요. 현재 풀이 교환은 준비 중이에요.',
+  '사이트를 열면 호스팅 서비스인 GitHub Pages에 접속 기록이 남을 수 있어요.'
+ ]
+ for(const line of lines)add('p','',line,null,dlg)
+ const close=add('button','link','Close',null,dlg)
+ close.onclick=()=>dlg.close()
+ dlg.onclose=()=>dlg.remove()
+ dlg.showModal()
+}
+function privacyLink(y){
+ add('button','center link privacy-link','how your data is used',y).onclick=privacy
+}
 function report(){
- add('h1','','Already have a Saju report?').append(document.createElement('br'),'than it will 반영해서 더 자세한 풀이')
+ reportFile=null
+ add('h1','','Got a saju reading?')
  const group=add('div','report','')
- const file=add('input','','')
+ add('p','hint',service?'전에 받아둔 사주 풀이가 있다면\n그때 들었던 이야기까지 이어서 풀어볼게요.':'체험판에서는 파일을 읽지 않아요.',196,group)
+ const file=add('input','','',null,group)
  file.type='file';file.hidden=true
- file.onchange=()=>{file.value='';render(8)}
- add('button','center link upload','Upload the file',352,group).onclick=()=>{if(!locked)file.click()}
- add('button','center link upload','No, I don’t',420,group).onclick=()=>{if(!locked)render(8)}
+ file.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt'
+ const pick=add('button','center link upload','Choose a file',352,group)
+ pick.disabled=!service
+ pick.onclick=()=>{if(!locked&&service)file.click()}
+ file.onchange=()=>{
+   const chosen=file.files[0];file.value=''
+   if(!service||!chosen)return
+   if(!chosen.size||chosen.size>10*1024*1024){
+     pick.textContent='Try again'
+     return
+   }
+   reportFile=chosen
+   render(8)
+ }
+ add('button','center link upload','Skip',420,group).onclick=()=>{if(!locked)render(8)}
+}
+function profile(){
+ const [year,month,day,h,m,gender,mbti]=values
+ const pad=n=>String(n).padStart(2,'0')
+ return {birthDate:[year,pad(choices[1].indexOf(month)+1),pad(day)].join('-'),
+   birthTime:h==null?null:pad(h)+(m==null?'':':'+pad(m)),gender,mbti}
 }
 function shake(){
  if(!reduced()){
@@ -269,67 +316,84 @@ function shake(){
      [{translate:'0 264px'},{translate:'0 0'}],{duration:520,easing:'ease-in-out'}).finished))
      .then(()=>locked=false)
  }
- const button=add('button','center','Shake for the Saju!!',508)
  const signal=session.signal
- const finish=()=>{
-   if(locked||signal.aborted)return
+ const button=add('button','center','Shake your fate.',508)
+ const tap=add('button','center link sub','or tap to reveal',545)
+ if(service){
+   add('p','hint',service.beforeSend,602)
+   privacyLink(704)
+ }else add('p','hint','지금은 예시 부적을 보는 체험판이에요.',612)
+ const finish=async()=>{
+   if(locked||signal.aborted||document.querySelector('dialog[open]'))return
    locked=true;session.abort()
+   const payload=service?profile():null
+   const file=reportFile
+   clearInputs()
    if(!reduced()){
      navigator.vibrate?.([22,45,22])
      panel.querySelectorAll('.stone').forEach((el,j)=>el.animate([{translate:'0'},{translate:(j%2?9:-9)+'px -24px'},{translate:'0'}],{duration:230,iterations:2}))
+     await new Promise(resolve=>setTimeout(resolve,460))
    }
-   setTimeout(result,reduced()?0:460)
+   panel.replaceChildren()
+   if(!service)return result()
+   add('p','center','Consulting the universe…',392)
+   try{result(await service.generate(payload,file))}
+   catch{
+     panel.replaceChildren()
+     add('p','hint','잠시 후 다시 시도해 주세요.',355)
+     add('button','center link','Try again',410).onclick=welcome
+   }
+ }
+ tap.onclick=finish
+ let prev,last=0,count=0
+ function listen(){
+   window.addEventListener('devicemotion',e=>{
+     if(locked||document.hidden||document.querySelector('dialog[open]'))return
+     const a=e.accelerationIncludingGravity
+     if(a?.x==null)return
+     const now=performance.now()
+     if(prev&&now-last>100&&Math.hypot(a.x-prev.x,a.y-prev.y,a.z-prev.z)>13){
+       count=now-last<650?count+1:1;last=now
+       if(count>=2)finish()
+     }
+     prev=a
+   },{signal})
  }
  button.onclick=finish
- let prev,last=0,count=0
- window.addEventListener('devicemotion',e=>{
-   const a=e.accelerationIncludingGravity
-   if(!a||a.x==null)return
-   const now=performance.now()
-   if(prev&&now-last>100&&Math.hypot(a.x-prev.x,a.y-prev.y,a.z-prev.z)>13){
-     count=now-last<650?count+1:1;last=now
-     if(count>=2)finish()
+ if(!isSecureContext||!window.DeviceMotionEvent){
+   button.textContent='Tap to reveal';tap.remove()
+ }else if(typeof DeviceMotionEvent.requestPermission==='function'){
+   button.onclick=async()=>{
+     if(locked)return
+     try{
+       if(await DeviceMotionEvent.requestPermission()==='granted'){listen();button.onclick=finish;return}
+     }catch{}
+     button.textContent='Tap to reveal';button.onclick=finish;tap.remove()
    }
-   prev=a
- },{signal})
+ }else listen()
 }
-function welcome(){
- begin(-1)
- add('p','intro',`welcome to the new years
-fortune teller!
-do you wanna enter?
-you enter data, but the data
-only used for a saju poori,
-and the data will be deleted`)
- add('button','center link','Yes, let me in',548).onclick=()=>{tape.watch();render(0)}
-}
-const resultText="풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트 풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트"
-function result(){
+function clearInputs(){
  tape.clear()
  pile.clear()
  values.length=0
- begin(9)
- panel.classList.add('result')
- const poses=[
- [2322,98,259,234,[[77,216],[278,172],[48,444],[278,427]]],
- [963,34,237,340,[[47,211],[272,157],[23,503],[302,509]]],
- [1034,52,258,304,[[52,258],[286,188],[58,507],[280,490]]],
- [1036,8,262,394,[[53,244],[273,166],[98,473],[284,403]]]]
- const n=Number(new URLSearchParams(location.search).get('pose'))
- const [id,x,y,w,points]=poses[n]||poses[0]
- const img=add('img','',null,y)
- img.src='assets/'+id+'.png';img.width=w;img.style.left=x+'px'
- points.forEach(([l,t],j)=>add('span','hanja','苦盡甘來'[j],t).style.left=l+'px')
- if(!n){
-   const card=add('section','card','')
-   card.innerHTML='<strong>2027년은 누가 뭐래도 <b>“So What?”</b>하는 태도로</strong>'
-   card.append(resultText)
- }
- const trade=add('section','trade','')
- if(n)trade.style.marginTop='636px'
- add('h2','','Show me yours,\nI’ll show you mine.',null,trade)
- add('p','','서로의 2027년을 살짝 들여다볼까요?',null,trade)
- const exchange=add('button','','Trade readings with Yutaek ↗',null,trade)
- exchange.disabled=true
+ reportFile=null
+}
+window.addEventListener('pagehide',()=>{
+ session?.abort()
+ clearInputs()
+ panel.replaceChildren()
+ document.querySelector('dialog')?.remove()
+})
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+function welcome(){
+ begin(-1)
+ add('p','intro',`welcome to 2027.
+
+curious about what
+the new year holds for you?
+
+let’s find out.`)
+ add('button','center link','let me in',548).onclick=()=>{tape.watch();render(0)}
+ privacyLink(602)
 }
 Promise.all(['18px Orbitron','20px Orbitron','18px Pretendard','22px Shippori'].map(font=>document.fonts.load(font))).then(welcome)
