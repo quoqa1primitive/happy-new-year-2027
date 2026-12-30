@@ -76,7 +76,7 @@ async function choose(i,v,freeze){
 }
 function render(i,edit=false){
  const old=panel.querySelector('.track')
- const departure=i===8&&stage===7&&!reduced()?[...panel.querySelectorAll('h1,.report')]:null
+ const departure=i===8&&stage===7&&!reduced()&&window.CardThree?[...panel.querySelectorAll('h1,.report')]:null
  if(departure){
    const pick=panel.querySelector('.pick')
    if(pick?.classList.contains('freezing'))pick.classList.replace('freezing','frozen')
@@ -218,6 +218,9 @@ function wheel(track,i,edit,signal,entering){
    choose(i,list[mod(j)],ready?.freeze)
  }
  const opts={signal}
+ // pointerup already selects a row. Suppress WebKit's subsequent synthetic
+ // click, which can land on the NEXT screen when reduced motion is on.
+ track.addEventListener('touchstart',e=>e.preventDefault(),{signal,passive:false})
  track.addEventListener('pointerdown',e=>{
    if(locked||drag||!e.isPrimary)return
    clearTimeout(timer);cancelAnimationFrame(raf)
