@@ -1,0 +1,4 @@
+#gate{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center}
+#gate input{font:16px/24px Orbitron,sans-serif;text-align:center;border:0;border-bottom:1px solid currentColor;color:inherit;background:none;width:min(75vw,300px);border-radius:0;padding:8px}
+#gate button{position:relative;min-height:44px;text-decoration:underline}
+#gate output{font-size:13px;position:absolute;top:calc(50% + 110px)}
