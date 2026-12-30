@@ -298,8 +298,16 @@ const service=window.cardService
 let reportFile=null
 function privacy(){
  const dlg=add('dialog','privacy','',null,document.body)
- for(const radius of [3,8,18]){
-   const fog=add('div','fog','',null,dlg)
+ const veil=add('div','veil','',null,document.body)
+ // Move gradient masks over inert, pre-blurred copies of the stationary page.
+ veil.inert=true
+ veil.setAttribute('aria-hidden','true')
+ for(const radius of [3,8,15]){
+   const fog=add('div','fog','',null,veil)
+   const copy=panel.cloneNode(true)
+   copy.removeAttribute('id')
+   copy.className='reflection'
+   fog.append(copy)
    fog.style.setProperty('--radius',radius+'px')
  }
  const sheet=add('div','notice','',null,dlg)
@@ -320,7 +328,7 @@ function privacy(){
  let closing=false,drag=null
  function move(y){
    dlg.style.setProperty('--pull',y+'px')
-   panel.style.setProperty('--softness',Math.max(0,12*(1-y/(dlg.clientHeight*.6)))+'px')
+   veil.style.setProperty('--pull',y+'px')
  }
  function dismiss(){
    if(closing)return
@@ -333,7 +341,14 @@ function privacy(){
  }
  handle.onclick=dismiss
  dlg.oncancel=e=>{e.preventDefault();dismiss()}
- dlg.onclose=()=>dlg.remove()
+ const signal=session.signal
+ function cleanup(){
+   signal.removeEventListener('abort',cleanup)
+   veil.remove()
+   dlg.remove()
+ }
+ signal.addEventListener('abort',cleanup,{once:true})
+ dlg.onclose=cleanup
  dlg.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0||closing)return
    drag={id:e.pointerId,start:e.clientY,scroll:dlg.scrollTop,y:0,time:e.timeStamp}
@@ -359,7 +374,7 @@ function privacy(){
    if(e.type==='pointerup'&&(y>Math.min(125,dlg.clientHeight*.16)||y>36&&y/(e.timeStamp-time)>.55))dismiss()
    else move(0)
  }
- panel.style.removeProperty('--softness')
+
  dlg.showModal()
  dlg.scrollTop=0
  void sheet.offsetHeight
