@@ -10,7 +10,7 @@ const range=(n,start=0)=>Array.from({length:n},(_,i)=>start+i)
 const choices=[range(127,1900),'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),[],range(24),range(60),['Male','Female','Non-binary'],'INFJ INFP INTJ INTP ISFJ ISFP ISTJ ISTP ENFJ ENFP ENTJ ENTP ESFJ ESFP ESTJ ESTP'.split(' ')]
 const defaults=[1960,'MAR',17,12,12,'Female','INTJ']
 const gradients=[143.738,141.527,137.755,135.39,138.203,150,143.74]
-const freezeDelay=1000
+const rollFreezeDelay=500,buttonFreezeDelay=1000
 const values=[]
 let stage,session,locked=false
 function label(i,v){
@@ -203,7 +203,7 @@ function wheel(track,i,edit,signal,entering){
  function rest(){
    position=target=Math.round(position)
    paint()
-   timer=setTimeout(form,freezeDelay)
+   timer=setTimeout(form,rollFreezeDelay)
  }
  function settle(to,duration){
    cancel()
@@ -369,7 +369,7 @@ function privacyLink(y){
  add('button','center link privacy-link','how your data is used',y).onclick=privacy
 }
 function freezeButton(button){
- const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},freezeDelay)
+ const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},buttonFreezeDelay)
  session.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
 }
 function report(){
