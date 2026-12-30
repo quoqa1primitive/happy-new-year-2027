@@ -78,13 +78,16 @@ function render(i,edit=false){
  if(i===8)return shake()
  if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"));return}
  if(i===2)choices[2]=range(days(),1)
- add('h1','',i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI')
+ const [english,korean]=i<5
+   ?['select date & time of birth','생년월일과 태어난 시간을 선택해 주세요']
+   :i===5?['select your gender','성별을 선택해 주세요']
+   :['select your MBTI','MBTI를 선택해 주세요']
+ add('h1','',english).lang='en'
+ add('p','hint',korean,190)
  if([3,4,5].includes(i)){
    const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':"I don't know")
    skip.onclick=()=>choose(i,null)
  }
- if(i===0&&!edit)add('p','hint','위아래로 돌리고, 가운데를 톡.',190)
- if(i===1&&!edit)add('p','hint','아래 구슬을 누르면 그 단계로 돌아가요.\n그 뒤의 답은 다시 골라요.',190)
  const track=add('div','track','')
  const entering=old&&!edit&&!reduced()
  const startTimer=wheel(track,i,edit,session.signal,entering)
@@ -95,9 +98,7 @@ function transition(old,incoming){
  old.className='leaving'
  old.style.pointerEvents='none'
  panel.append(old)
- const edges=add('div','edges','')
- for(let j=0;j<3;j++)add('div','edge','',null,edges)
- return passRoll(old,incoming).then(()=>{edges.remove();locked=false})
+ return passRoll(old,incoming).then(()=>{locked=false})
 }
 // Continuous item coordinate. Each DOM row stays attached to its value during a drag.
 // Test only. A DOM switch change does not confirm physical haptic feedback.
@@ -331,6 +332,15 @@ function profile(){
  return {birthDate:[year,pad(choices[1].indexOf(month)+1),pad(day)].join('-'),
    birthTime:h==null?null:pad(h)+(m==null?'':':'+pad(m)),gender,mbti}
 }
+// iOS requires a real user gesture. Request access on entry, collect nothing until shake().
+let motionPermission
+function requestMotionOnEntry(){
+ if(!isSecureContext||!window.DeviceMotionEvent)return Promise.resolve(false)
+ if(typeof DeviceMotionEvent.requestPermission!=='function')return Promise.resolve(true)
+ try{
+   return DeviceMotionEvent.requestPermission().then(state=>state==='granted',()=>false)
+ }catch{return Promise.resolve(false)}
+}
 function shake(){
  if(!reduced()){
    locked=true
@@ -367,32 +377,56 @@ function shake(){
    }
  }
  tap.onclick=finish
- let prev,last=0,count=0
+ const blocked=()=>locked||signal.aborted||document.hidden||document.querySelector('dialog[open]')
  function listen(){
+   if(signal.aborted)return
+   let gravity,peak,lastSample=-Infinity
+   const vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null
+   function reset(){gravity=peak=null;lastSample=-Infinity}
+   document.addEventListener('visibilitychange',reset,{signal})
    window.addEventListener('devicemotion',e=>{
-     if(locked||document.hidden||document.querySelector('dialog[open]'))return
-     const a=e.accelerationIncludingGravity
-     if(a?.x==null)return
+     if(blocked()){reset();return}
      const now=performance.now()
-     if(prev&&now-last>100&&Math.hypot(a.x-prev.x,a.y-prev.y,a.z-prev.z)>13){
-       count=now-last<650?count+1:1;last=now
-       if(count>=2)finish()
+     const dt=now-lastSample
+     if(dt>300)reset()
+     lastSample=now
+     // Use acceleration without gravity. If unavailable, remove the slow tilt component.
+     const total=vector(e.accelerationIncludingGravity)
+     let a=vector(e.acceleration)
+     if(total){
+       gravity??=total.slice()
+       const alpha=1-Math.exp(-dt/350)
+       gravity=total.map((v,i)=>gravity[i]+alpha*(v-gravity[i]))
+       if(!a||!a.some(Boolean))a=total.map((v,i)=>v-gravity[i])
      }
-     prev=a
+     if(!a)return
+     const strength=Math.hypot(...a)
+     if(peak&&now-peak.time>650)peak=null
+     if(strength<5.5)return
+     if(peak){
+       const dot=a.reduce((sum,v,i)=>sum+v*peak.a[i],0)
+       if(now-peak.time>=65&&dot<-.35*strength*peak.strength){
+         finish()
+         return
+       }
+       if(dot>0&&strength>peak.strength){peak.a=a;peak.strength=strength}
+       return
+     }
+     peak={time:now,a,strength}
+     if(!reduced()){
+       const x=Math.round(-10*a[0]/strength)
+       panel.querySelectorAll('.stone').forEach((el,i)=>el.animate(
+         [{translate:'0 0'},{translate:x+'px -'+(9+i%3*3)+'px'},{translate:'0 0'}],
+         {duration:250,easing:'ease-out'}))
+     }
    },{signal})
  }
  button.onclick=finish
- if(!isSecureContext||!window.DeviceMotionEvent){
-   button.textContent='Tap to reveal';tap.remove()
- }else if(typeof DeviceMotionEvent.requestPermission==='function'){
-   button.onclick=async()=>{
-     if(locked)return
-     try{
-       if(await DeviceMotionEvent.requestPermission()==='granted'){listen();button.onclick=finish;return}
-     }catch{}
-     button.textContent='Tap to reveal';button.onclick=finish;tap.remove()
-   }
- }else listen()
+ motionPermission.then(allowed=>{
+   if(signal.aborted)return
+   if(allowed)listen()
+   else{button.textContent='Tap to reveal';tap.remove()}
+ })
 }
 function clearInputs(){
  tape.clear()
@@ -417,7 +451,11 @@ the new year holds for you?
 let’s find out.`)
  const enter=add('button','center ready enter','let me in',537)
  freezeButton(enter)
- enter.onclick=()=>{tape.watch();render(0)}
+ enter.onclick=()=>{
+   motionPermission??=requestMotionOnEntry()
+   tape.watch()
+   render(0)
+ }
  privacyLink(602)
 }
 Promise.all(['18px Orbitron','20px Orbitron','18px Pretendard','22px Shippori'].map(font=>document.fonts.load(font))).then(welcome)
