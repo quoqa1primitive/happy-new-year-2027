@@ -313,7 +313,9 @@ function privacy(pulling=false){
    fog.style.setProperty('--radius',radius+'px')
  }
  const sheet=add('div','notice','',null,dlg)
- const title=add('h2','','how your data is used',null,sheet)
+ const title=add('h2','','',null,sheet)
+ add('span','','how your data is used',null,title).lang='en'
+ add('span','','개인정보 이용 안내',null,title).lang='ko'
  title.id='privacy-title'
  // Focus the stationary viewport. WebKit scrolls an offscreen autofocus target into view.
  dlg.autofocus=true
@@ -324,7 +326,17 @@ function privacy(pulling=false){
   '제작자에게 입력값이나 풀이가 자동으로 전달되지 않아요.',
   '사이트를 열면 호스팅 서비스인 GitHub Pages에 접속 기록이 남을 수 있어요.'
  ]
- for(const line of lines)add('p','',line,null,sheet)
+ const english=service?service.noticeEn:[
+   'Your birth date and time, gender and MBTI are processed only in your browser.',
+   'Your browser temporarily remembers your answers so you can go back. It clears them when you open your result or leave the page. Your answers and files aren’t sent to OpenAI.',
+   'Your answers and reading aren’t automatically shared with the creator.',
+   'GitHub Pages hosts this site and may log your visit.'
+ ]
+ lines.forEach((line,i)=>{
+   const pair=add('p','','',null,sheet)
+   if(english?.[i])add('span','',english[i],null,pair).lang='en'
+   add('span','',line,null,pair).lang='ko'
+ })
  let closing=false,drag=null
  function move(y){
    dlg.style.setProperty('--pull',y+'px')
@@ -333,6 +345,8 @@ function privacy(pulling=false){
  function dismiss(){
    if(closing)return
    closing=true
+   veil.style.removeProperty('--soft')
+   veil.style.removeProperty('--base-y')
    dlg.classList.remove('entering','dragging','open')
    dlg.style.removeProperty('--pull')
    const finish=()=>{if(dlg.open)dlg.close()}
@@ -381,13 +395,24 @@ function privacy(pulling=false){
    if(closing)return
    dlg.classList.remove('dragging')
    dlg.classList.add('open','entering')
+   veil.style.removeProperty('--soft')
+   veil.style.removeProperty('--base-y')
    move(0)
    sheet.addEventListener('transitionend',()=>dlg.classList.remove('entering'),{once:true})
  }
  if(!pulling){open();return}
  dlg.classList.add('open','dragging')
- const distance=dlg.clientHeight
- return {pull:dy=>move(Math.max(0,distance-dy)),open,dismiss}
+ // Start the title at the viewport edge, not a full viewport below its resting position.
+ const distance=dlg.clientHeight-sheet.offsetTop-title.offsetTop
+ function pull(dy){
+   const y=Math.max(0,distance-dy)
+   move(y)
+   // The base blur reacts immediately, even over the empty red margin.
+   veil.style.setProperty('--base-y','0px')
+   veil.style.setProperty('--soft',Math.min(1,dy/96))
+   veil.style.setProperty('--pull',Math.max(0,y-dy*.9)+'px')
+ }
+ return {pull,open,dismiss}
 }
 function welcomeGesture(signal){
  let gesture
@@ -400,7 +425,7 @@ function welcomeGesture(signal){
    if(!gesture||gesture.id!==e.pointerId)return
    const dy=gesture.y-e.clientY
    if(!gesture.view){
-     if(Math.max(Math.abs(e.clientX-gesture.x),Math.abs(dy))<10)return
+     if(Math.max(Math.abs(e.clientX-gesture.x),Math.abs(dy))<3)return
      if(dy<=Math.abs(e.clientX-gesture.x)){gesture=null;return}
      gesture.view=privacy(true)
    }
@@ -625,8 +650,7 @@ function welcome(){
  add('p','intro',`welcome to 2027.
 
 curious about what
-the new year holds
-for you?
+the new year holds for you?
 
 let’s find out.`)
  const enter=add('button','center ready enter','let me in',537)
