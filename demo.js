@@ -78,12 +78,8 @@ function render(i,edit=false){
  if(i===8)return shake()
  if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"));return}
  if(i===2)choices[2]=range(days(),1)
- const [english,korean]=i<5
-   ?['select date & time of birth','생년월일과 태어난 시간을 선택해 주세요']
-   :i===5?['select your gender','성별을 선택해 주세요']
-   :['select your MBTI','MBTI를 선택해 주세요']
- add('h1','',english).lang='en'
- add('p','hint',korean,190)
+ const heading=i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI'
+ add('h1','',heading).lang='en'
  if([3,4,5].includes(i)){
    const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':"I don't know")
    skip.onclick=()=>choose(i,null)
@@ -270,7 +266,7 @@ function wheel(track,i,edit,signal,entering){
 const service=window.cardService
 let reportFile=null
 function privacy(){
- const dlg=add('dialog','privacy','',null,document.body)
+ const dlg=add('dialog','privacy data-card','',null,document.body)
  const title=add('h2','','how your data is used',null,dlg)
  title.id='privacy-title'
  dlg.setAttribute('aria-labelledby',title.id)

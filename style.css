@@ -16,7 +16,7 @@ h1{top:146px;left:201.5px}
 .skip{font:13px/16px Orbitron;top:575px}
 .gender{top:519px}
 .upload{font-size:22px;line-height:28px}
-.stone,.ready:before,.card{
+.stone,.ready:before,.card,.privacy.data-card{
  border-radius:16px;background:linear-gradient(var(--gradient,143.74deg),#ffffff14 13.65%,#f6edae52 74.213%);
  box-shadow:inset 0 0 8px #66000040,inset 0 -2px 8px #ffe4b54d,inset 0 2px 8px #ffffff73;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)
@@ -50,9 +50,10 @@ h1{top:146px;left:201.5px}
  .enter:not(.freezing):before{opacity:0}
 }
 .stone{z-index:2}
-.card{position:absolute;left:20px;top:584px;width:357px;padding:12px 16px;font:14px/17px Pretendard;overflow-wrap:anywhere}
+.card{position:absolute;left:20px;top:584px;width:357px}
+.card,.privacy.data-card{padding:12px 16px;font:14px/17px Pretendard;overflow-wrap:anywhere}
 .card strong{display:block;font:600 16px/19px Pretendard;margin-bottom:8px;white-space:nowrap}
-.card b{font:600 15px/19px Orbitron}
+.card b,.privacy.data-card h2{font:600 15px/19px Orbitron}
 img,.hanja{position:absolute}
 img{filter:url(#key)}
 .hanja{font:60px/87px Shippori}
@@ -83,6 +84,10 @@ main.result::-webkit-scrollbar{display:none}
 .privacy::backdrop{background:#320101a6}
 .privacy h2{margin:0;font:17px/1.45 Orbitron}
 .privacy button{position:relative;min-height:44px;font:15px Orbitron}
+.privacy.data-card{width:min(357px,calc(100vw - 40px));border:0;overflow-y:auto;overscroll-behavior:contain}
+.data-card::backdrop{background:#c60102}
+.data-card p{margin:9px 0 0}
+.data-card .link{display:block;margin:4px auto -6px}
 .upload:disabled{opacity:.55;cursor:default}
 .face{position:relative;display:block;width:402px;height:600px;touch-action:pan-y}
 .face[hidden],.result .card[hidden]{display:none}
