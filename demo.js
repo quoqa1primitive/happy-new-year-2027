@@ -297,7 +297,8 @@ function wheel(track,i,edit,signal,entering){
 // supply a same-origin adapter and a compatible CSP. Never enable via query strings.
 const service=window.cardService
 let reportFile=null
-function privacy(){
+function privacy(pulling=false){
+ if(document.querySelector('dialog.privacy'))return
  const dlg=add('dialog','privacy','',null,document.body)
  const veil=add('div','veil','',null,document.body)
  // Move gradient masks over inert, pre-blurred copies of the stationary page.
@@ -312,12 +313,10 @@ function privacy(){
    fog.style.setProperty('--radius',radius+'px')
  }
  const sheet=add('div','notice','',null,dlg)
- const handle=add('button','grip','',null,sheet)
- handle.setAttribute('aria-label','Close')
  const title=add('h2','','how your data is used',null,sheet)
  title.id='privacy-title'
- title.tabIndex=-1
- title.autofocus=true
+ // Focus the stationary viewport. WebKit scrolls an offscreen autofocus target into view.
+ dlg.autofocus=true
  dlg.setAttribute('aria-labelledby',title.id)
  const lines=service?service.notice:[
   '입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
@@ -334,13 +333,12 @@ function privacy(){
  function dismiss(){
    if(closing)return
    closing=true
-   dlg.classList.remove('dragging','open')
+   dlg.classList.remove('entering','dragging','open')
    dlg.style.removeProperty('--pull')
    const finish=()=>{if(dlg.open)dlg.close()}
    if(reduced())finish()
    else Promise.allSettled(sheet.getAnimations().map(a=>a.finished)).then(finish)
  }
- handle.onclick=dismiss
  dlg.oncancel=e=>{e.preventDefault();dismiss()}
  const signal=session.signal
  function cleanup(){
@@ -352,7 +350,7 @@ function privacy(){
  dlg.onclose=cleanup
  dlg.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0||closing)return
-   drag={id:e.pointerId,start:e.clientY,scroll:dlg.scrollTop,y:0,time:e.timeStamp}
+   drag={id:e.pointerId,start:e.clientY,scroll:sheet.scrollTop,y:0,time:e.timeStamp}
  }
  dlg.onpointermove=e=>{
    if(!drag||drag.id!==e.pointerId||closing)return
@@ -361,9 +359,10 @@ function privacy(){
      if(Math.abs(delta)<5)return
      drag.active=true
      dlg.setPointerCapture(e.pointerId)
+     dlg.classList.remove('entering')
      dlg.classList.add('dragging')
    }
-   dlg.scrollTop=Math.max(0,drag.scroll-delta)
+   sheet.scrollTop=Math.max(0,drag.scroll-delta)
    drag.y=drag.scroll>1?0:Math.max(0,delta)
    move(drag.y)
  }
@@ -377,12 +376,53 @@ function privacy(){
  }
 
  dlg.showModal()
- dlg.scrollTop=0
  void sheet.offsetHeight
- dlg.classList.add('open')
+ function open(){
+   if(closing)return
+   dlg.classList.remove('dragging')
+   dlg.classList.add('open','entering')
+   move(0)
+   sheet.addEventListener('transitionend',()=>dlg.classList.remove('entering'),{once:true})
+ }
+ if(!pulling){open();return}
+ dlg.classList.add('open','dragging')
+ const distance=dlg.clientHeight
+ return {pull:dy=>move(Math.max(0,distance-dy)),open,dismiss}
+}
+function welcomeGesture(signal){
+ let gesture
+ const opts={signal,capture:true}
+ window.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||document.querySelector('dialog'))return
+   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}
+ },opts)
+ window.addEventListener('pointermove',e=>{
+   if(!gesture||gesture.id!==e.pointerId)return
+   const dy=gesture.y-e.clientY
+   if(!gesture.view){
+     if(Math.max(Math.abs(e.clientX-gesture.x),Math.abs(dy))<10)return
+     if(dy<=Math.abs(e.clientX-gesture.x)){gesture=null;return}
+     gesture.view=privacy(true)
+   }
+   gesture.view?.pull(Math.max(0,dy))
+ },opts)
+ function release(e){
+   if(!gesture||gesture.id!==e.pointerId)return
+   const {view,y,time}=gesture
+   gesture=null
+   if(!view)return
+   const dy=y-e.clientY
+   if(e.type==='pointerup'&&(dy>Math.min(125,innerHeight*.16)||dy>36&&dy/(e.timeStamp-time)>.55))view.open()
+   else view.dismiss()
+ }
+ window.addEventListener('pointerup',release,opts)
+ window.addEventListener('pointercancel',release,opts)
+ window.addEventListener('wheel',e=>{
+   if(!e.ctrlKey&&e.deltaY>0&&e.deltaY>Math.abs(e.deltaX)&&!document.querySelector('dialog'))privacy()
+ },{signal,passive:true})
 }
 function privacyLink(y){
- add('button','center link privacy-link','how your data is used',y).onclick=privacy
+ add('button','center link privacy-link','how your data is used',y).onclick=()=>privacy()
 }
 function freezeButton(button){
  const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},buttonFreezeDelay)
@@ -597,5 +637,6 @@ let’s find out.`)
    render(0)
  }
  privacyLink(602)
+ welcomeGesture(session.signal)
 }
 Promise.all(['18px Orbitron','20px Orbitron','18px Pretendard','22px Shippori'].map(font=>document.fonts.load(font))).then(welcome)
