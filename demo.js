@@ -1,4 +1,6 @@
 const panel=document.querySelector('main')
+// Let iOS Safari apply :active to touch targets without delaying scrolling.
+document.addEventListener('touchstart',()=>{},{passive:true})
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const fit=()=>Math.min(innerWidth/402,innerHeight/754,innerWidth>600?innerHeight/874:1.2)
 function resize(){panel.style.setProperty('--fit',fit())}
@@ -156,7 +158,11 @@ function wheel(track,i,edit,signal,entering){
      el.tabIndex=u<.5?0:-1
    }
  }
+ // Keep transient touch feedback outside the recorded rewind subtree.
+ function clearPress(){document.documentElement.removeAttribute('data-roll-press')}
+ signal.addEventListener('abort',clearPress,{once:true})
  function cancel(){
+   clearPress()
    clearTimeout(timer);cancelAnimationFrame(raf)
    if(ready)for(const row of rows.values())row.getAnimations().forEach(a=>a.cancel())
    ready?.remove();ready=null
@@ -211,7 +217,15 @@ function wheel(track,i,edit,signal,entering){
    if(locked||drag||!e.isPrimary)return
    clearTimeout(timer);cancelAnimationFrame(raf)
    track.setPointerCapture(e.pointerId)
-   drag={scale:fit(),id:e.pointerId,y:e.clientY,start:position,last:e.clientY,time:e.timeStamp,v:0,moved:false,row:e.target.dataset.row}
+   let row=e.target.dataset.row
+   if(ready){
+     const r=ready.getBoundingClientRect()
+     if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+       document.documentElement.setAttribute('data-roll-press','')
+       row=String(position)
+     }
+   }
+   drag={scale:fit(),id:e.pointerId,y:e.clientY,start:position,last:e.clientY,time:e.timeStamp,v:0,moved:false,row}
  },opts)
  track.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
@@ -229,6 +243,7 @@ function wheel(track,i,edit,signal,entering){
  },opts)
  function release(e){
    if(!drag||drag.id!==e.pointerId)return
+   clearPress()
    const d=drag;drag=null
    if(!d.moved&&e.type==='pointerup'&&d.row!=null)return tap(Number(d.row))
    const velocity=e.type==='pointercancel'||e.timeStamp-d.time>85?0:Math.max(-4,Math.min(4,d.v))
@@ -237,6 +252,7 @@ function wheel(track,i,edit,signal,entering){
  }
  track.addEventListener('pointerup',release,opts)
  track.addEventListener('pointercancel',release,opts)
+ track.addEventListener('lostpointercapture',release,opts)
  track.addEventListener('click',e=>{if(e.detail===0&&e.target.dataset.row!=null)tap(+e.target.dataset.row)},opts)
  track.addEventListener('wheel',e=>{
    e.preventDefault()
@@ -337,6 +353,32 @@ function requestMotionOnEntry(){
    return DeviceMotionEvent.requestPermission().then(state=>state==='granted',()=>false)
  }catch{return Promise.resolve(false)}
 }
+// Only fresh IMU samples count. Brief zero crossings occur between strokes.
+function shakeDetector(){
+ let start,stroke,active
+ function reset(){start=stroke=active=null}
+ function sample(a,now){
+   const strength=Math.hypot(...a)
+   if(stroke&&(now-active>180||now-stroke.time>450))reset()
+   if(strength<3)return false
+   active=now
+   if(strength<5.5)return false
+   if(!stroke){
+     start=now
+     stroke={a,time:now,strength}
+     return false
+   }
+   const dot=a.reduce((sum,v,i)=>sum+v*stroke.a[i],0)
+   if(now-stroke.time>=65&&dot<-.35*strength*stroke.strength){
+     stroke={a,time:now,strength}
+   }else if(dot>0&&strength>stroke.strength){
+     stroke.a=a
+     stroke.strength=strength
+   }
+   return now-start>=2000&&now-stroke.time<=250
+ }
+ return {reset,sample}
+}
 function shake(){
  if(!reduced()){
    locked=true
@@ -351,17 +393,15 @@ function shake(){
    add('p','hint',service.beforeSend,602)
    privacyLink(704)
  }else add('p','hint','지금은 예시 부적을 보는 체험판이에요.',612)
+ const drive=reduced()?null:shakeWorld(signal)
  const finish=async()=>{
    if(locked||signal.aborted||document.querySelector('dialog[open]'))return
-   locked=true;session.abort()
+   locked=true
+   if(drive)navigator.vibrate?.([22,45,22])
+   session.abort()
    const payload=service?profile():null
    const file=reportFile
    clearInputs()
-   if(!reduced()){
-     navigator.vibrate?.([22,45,22])
-     panel.querySelectorAll('.stone').forEach((el,j)=>el.animate([{translate:'0'},{translate:(j%2?9:-9)+'px -24px'},{translate:'0'}],{duration:230,iterations:2}))
-     await new Promise(resolve=>setTimeout(resolve,460))
-   }
    panel.replaceChildren()
    if(!service)return result()
    add('p','center','Consulting the universe…',392)
@@ -376,9 +416,10 @@ function shake(){
  const blocked=()=>locked||signal.aborted||document.hidden||document.querySelector('dialog[open]')
  function listen(){
    if(signal.aborted)return
-   let gravity,peak,lastSample=-Infinity
+   let gravity,lastSample=-Infinity,hasLinear=false
+   const sustained=shakeDetector()
    const vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null
-   function reset(){gravity=peak=null;lastSample=-Infinity}
+   function reset(){gravity=null;lastSample=-Infinity;sustained.reset()}
    document.addEventListener('visibilitychange',reset,{signal})
    window.addEventListener('devicemotion',e=>{
      if(blocked()){reset();return}
@@ -389,32 +430,16 @@ function shake(){
      // Use acceleration without gravity. If unavailable, remove the slow tilt component.
      const total=vector(e.accelerationIncludingGravity)
      let a=vector(e.acceleration)
+     if(a?.some(Boolean))hasLinear=true
      if(total){
        gravity??=total.slice()
        const alpha=1-Math.exp(-dt/350)
        gravity=total.map((v,i)=>gravity[i]+alpha*(v-gravity[i]))
-       if(!a||!a.some(Boolean))a=total.map((v,i)=>v-gravity[i])
+       if(!a||!hasLinear)a=total.map((v,i)=>v-gravity[i])
      }
      if(!a)return
-     const strength=Math.hypot(...a)
-     if(peak&&now-peak.time>650)peak=null
-     if(strength<5.5)return
-     if(peak){
-       const dot=a.reduce((sum,v,i)=>sum+v*peak.a[i],0)
-       if(now-peak.time>=65&&dot<-.35*strength*peak.strength){
-         finish()
-         return
-       }
-       if(dot>0&&strength>peak.strength){peak.a=a;peak.strength=strength}
-       return
-     }
-     peak={time:now,a,strength}
-     if(!reduced()){
-       const x=Math.round(-10*a[0]/strength)
-       panel.querySelectorAll('.stone').forEach((el,i)=>el.animate(
-         [{translate:'0 0'},{translate:x+'px -'+(9+i%3*3)+'px'},{translate:'0 0'}],
-         {duration:250,easing:'ease-out'}))
-     }
+     drive?.(a,now)
+     if(sustained.sample(a,now))finish()
    },{signal})
  }
  button.onclick=finish

@@ -35,6 +35,7 @@ function passRoll(outgoing,incoming){
 // for the duration of each animation. No input files or screenshots are retained.
 const tape=(()=>{
  const frames=[],marks=new Map()
+ let liveStart=null
  let dirty=true,scene,nodes,playing=false,raf=0,lastTime
  const observer=new MutationObserver(()=>{dirty=true;request()})
  function request(){
@@ -58,6 +59,15 @@ const tape=(()=>{
      seen.add(node)
      const s=getComputedStyle(node)
      styles.push([nodes.indexOf(node),s.transform,s.opacity,s.translate,s.rotate,s.fontFamily])
+   }
+   // Bound the sensor-driven tail without discarding earlier input marks.
+   if(stage===8&&!locked){
+     liveStart??=frames.length
+     if(frames.length-liveStart>=240){
+       frames.splice(liveStart,1)
+       const gap=frames[liveStart].time-(frames[liveStart-1]?.time??0)
+       for(let j=liveStart;j<frames.length;j++)frames[j].time-=gap
+     }
    }
    const previous=frames.at(-1)
    const dt=lastTime==null?0:Math.min(50,Math.max(0,now-lastTime))
@@ -117,6 +127,7 @@ const tape=(()=>{
        requestAnimationFrame(tick)
      })
    }
+   liveStart=null
    frames.length=mark.index
    for(const key of marks.keys())if(key>=i)marks.delete(key)
    pile.clear()
@@ -130,6 +141,7 @@ const tape=(()=>{
  }
  function clear(){
    observer.disconnect();cancelAnimationFrame(raf)
+   liveStart=null
    frames.length=0;marks.clear();scene=nodes=null
  }
  return {watch,mark,rewind,clear}

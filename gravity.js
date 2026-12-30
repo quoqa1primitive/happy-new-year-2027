@@ -112,3 +112,57 @@ async function fall(el,i){
    return node.animate(frames,{duration:reduced()?0:duration,fill:'both'}).finished
  }))
 }
+
+// The shake screen raises the pile by 264px in CSS. Keep the same world
+// coordinates as fall(), including the floor at y=728.
+function shakeWorld(signal){
+ const {Engine,Composite,Bodies,Body}=Matter
+ const engine=Engine.create({gravity:{x:0,y:1,scale:.0024},positionIterations:10})
+ const wall=(x,y,w,h)=>Bodies.rectangle(x,y,w,h,{isStatic:true,restitution:.32})
+ const stones=Array.from(panel.querySelectorAll('.stone'),node=>{
+   const [x,y,a]=pile.get(Number(node.dataset.id))
+   const body=roundedBody(x,y,node.offsetWidth,a)
+   body.frictionAir=.019
+   body.friction=.27
+   return {body,node}
+ })
+ Composite.add(engine.world,[wall(201,748,402,40),wall(201,330,402,40),
+   wall(-20,530,40,500),wall(422,530,40,500),...stones.map(s=>s.body)])
+ let raf=0,last=0,elapsed=0,sample=-Infinity,ax=0,ay=0,quiet=0
+ function frame(now){
+   raf=0
+   if(signal.aborted)return
+   elapsed+=Math.max(0,Math.min(50,now-last))
+   last=now
+   // Stop driving the pile if sensor updates stop. Gravity continues.
+   const decay=Math.exp(-Math.max(0,now-sample-45)/48)
+   engine.gravity.x=ax*decay
+   engine.gravity.y=1+ay*decay
+   while(elapsed>=stepMs){
+     Engine.update(engine,stepMs)
+     elapsed-=stepMs
+     for(const {body:b} of stones){
+       if(b.speed>32)Body.setSpeed(b,32)
+       Body.setAngularVelocity(b,Math.max(-.18,Math.min(.18,b.angularVelocity*.978)))
+     }
+   }
+   for(const {body:b,node} of stones){
+     node.style.transform=poseAt([b.position.x,b.position.y,b.angle])
+   }
+   quiet=now-sample>200&&stones.every(({body:b})=>b.speed<.08&&b.angularSpeed<.003)?quiet+1:0
+   if(quiet<12)raf=requestAnimationFrame(frame)
+ }
+ signal.addEventListener('abort',()=>{cancelAnimationFrame(raf);Engine.clear(engine)},{once:true})
+ return ([x,y,z],now)=>{
+   if(signal.aborted||!stones.length)return
+   const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180
+   // Inertial force opposes device motion. Project depth onto the vertical
+   // axis so shaking the screen towards the viewer lifts the stones too.
+   const limit=v=>Math.max(-4,Math.min(4,v/5))
+   ax=limit(-x*Math.cos(angle)+y*Math.sin(angle))
+   ay=limit(x*Math.sin(angle)+y*Math.cos(angle)-.8*Math.abs(z))
+   if(Math.hypot(ax,ay)<.18){ax=ay=0;return}
+   sample=now
+   if(!raf){quiet=0;last=now;raf=requestAnimationFrame(frame)}
+ }
+}
