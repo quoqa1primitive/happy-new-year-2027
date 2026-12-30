@@ -258,7 +258,7 @@ function report(){
  const group=add('div','report','')
  const file=add('input','','')
  file.type='file';file.hidden=true
- file.onchange=()=>render(8)
+ file.onchange=()=>{file.value='';render(8)}
  add('button','center link upload','Upload the file',352,group).onclick=()=>{if(!locked)file.click()}
  add('button','center link upload','No, I don’t',420,group).onclick=()=>{if(!locked)render(8)}
 }
