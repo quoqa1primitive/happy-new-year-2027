@@ -11,6 +11,7 @@ const choices=[range(127,1900),'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'
 const defaults=[2000,'JAN',1,12,0,'Female','INTJ']
 const gradients=[143.738,141.527,137.755,135.39,138.203,150,143.74]
 const rollFreezeDelay=500,buttonFreezeDelay=1000
+const shakeOffset=30,shakeLift=264-shakeOffset
 const values=[]
 let stage,session,locked=false
 function label(i,v){
@@ -34,7 +35,7 @@ function begin(i){
  stage=i
  locked=false
  panel.replaceChildren()
- for(let j=0;j<8;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-264:0)
+ for(let j=0;j<8;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-shakeLift:0)
 }
 // Unrotated component sizes from the 402px frame. For other strings use Hug contents.
 const figmaSamples=[1960,'MAR',17,12,12,'Female']
@@ -342,7 +343,7 @@ function privacy(pulling=false){
  let closing=false,drag=null
  function move(y){
    dlg.style.setProperty('--pull',y+'px')
-   veil.style.setProperty('--pull',y+'px')
+   veil.style.setProperty('--pull',y*.46+'px')
  }
  function dismiss(){
    if(closing)return
@@ -411,8 +412,8 @@ function privacy(pulling=false){
    move(y)
    // The base blur reacts immediately, even over the empty red margin.
    veil.style.setProperty('--base-y','0px')
-   veil.style.setProperty('--soft',Math.min(1,dy/96))
-   veil.style.setProperty('--pull',Math.max(0,y-dy*.9)+'px')
+   veil.style.setProperty('--soft',Math.min(1,dy/64))
+   veil.style.setProperty('--pull',Math.max(0,y*.46-dy*.65)+'px')
  }
  return {pull,open,dismiss}
 }
@@ -566,11 +567,11 @@ function shakeDetector(onStop=()=>{}){
 }
 function shake(departure){
  const signal=session.signal
- const button=add('button','center','Shake your fate.',508)
+ const button=add('button','center','Shake your fate.',508+shakeOffset)
  button.setAttribute('aria-live','polite')
  if(service){
-   add('p','hint',service.beforeSend,602)
-   privacyLink(704)
+   add('p','hint',service.beforeSend,602+shakeOffset)
+   privacyLink(704+shakeOffset)
  }
  if(departure){
    locked=true

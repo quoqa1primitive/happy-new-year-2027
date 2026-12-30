@@ -113,7 +113,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
  }))
 }
 
-// The shake screen raises the pile by 264px in CSS. Keep the same world
+// The shake screen raises the pile by shakeLift in CSS. Keep the same world
 // coordinates as fall(), including the floor at y=728.
 function shakeWorld(signal){
  const {Engine,Composite,Bodies,Body}=Matter

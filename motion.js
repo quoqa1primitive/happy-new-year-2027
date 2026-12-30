@@ -16,7 +16,7 @@ async function pitchDown(departure){
  const frames=Array.from({length:49},(_,j)=>{
    const t=j/48,arc=Math.sin(Math.PI*t)
    // Ease the near plane into a front-facing view at each end of the arc.
-   const transform=`perspective(760px) translateY(${264*(1-t)}px) translateZ(${-28*arc}px) rotateX(${-17*arc}deg)`
+   const transform=`perspective(760px) translateY(${shakeLift*(1-t)}px) translateZ(${-28*arc}px) rotateX(${-17*arc}deg)`
    return {offset:t,transform}
  })
  const moves=[
