@@ -3,7 +3,28 @@ const panel=document.querySelector('main')
 document.addEventListener('touchstart',()=>{},{passive:true})
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const fit=()=>Math.min(innerWidth/402,innerHeight/754,innerWidth>600?innerHeight/874:1.2)
-function resize(){document.documentElement.style.setProperty('--fit',fit())}
+const sideways=matchMedia('(orientation: landscape) and (any-pointer: coarse)')
+const rotation=document.createElement('dialog')
+rotation.className='rotation'
+rotation.lang='en'
+rotation.innerHTML='<i></i><i></i><h2 id="rotate-title">Please turn your phone upright.</h2>'
+rotation.setAttribute('aria-labelledby','rotate-title')
+rotation.oncancel=e=>e.preventDefault()
+function resize(){
+ if(sideways.matches){
+   if(!rotation.open){
+     document.body.append(rotation)
+     rotation.showModal()
+   }
+   return
+ }
+ if(rotation.open){
+   rotation.close()
+   rotation.remove()
+ }
+ document.documentElement.style.setProperty('--fit',fit())
+}
+sideways.addEventListener('change',resize)
 resize()
 addEventListener('resize',resize)
 const range=(n,start=0)=>Array.from({length:n},(_,i)=>start+i)
@@ -608,6 +629,7 @@ function shake(departure){
    const vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null
    function reset(){gravity=null;lastSample=-Infinity;sustained.reset()}
    document.addEventListener('visibilitychange',reset,{signal})
+   sideways.addEventListener('change',reset,{signal})
    window.addEventListener('devicemotion',e=>{
      if(blocked()){reset();return}
      const now=performance.now()
