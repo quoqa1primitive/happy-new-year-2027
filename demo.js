@@ -583,8 +583,8 @@ function shakeDetector(onStop=()=>{}){
 }
 function shake(departure){
  const signal=session.signal
- const button=add('button','center','Shake your fate',508+shakeOffset)
- button.setAttribute('aria-live','polite')
+ const status=add('div','center','Shake your fate',508+shakeOffset)
+ status.setAttribute('aria-live','polite')
  if(service){
    add('p','hint',service.beforeSend,602+shakeOffset)
    privacyLink(704+shakeOffset)
@@ -617,7 +617,7 @@ function shake(departure){
    if(signal.aborted)return
    let gravity,lastSample=-Infinity,hasLinear=false
    const sustained=shakeDetector(()=>{
-     if(!blocked())button.textContent='Shake longer!'
+     if(!blocked())status.textContent='Shake longer!'
    })
    signal.addEventListener('abort',sustained.reset,{once:true})
    const vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null
@@ -645,11 +645,9 @@ function shake(departure){
      if(sustained.sample(a,now))finish()
    },{signal})
  }
- button.onclick=finish
  motionPermission.then(allowed=>{
    if(signal.aborted)return
    if(allowed)listen()
-   else button.classList.add('link')
  })
 }
 function clearInputs(){
