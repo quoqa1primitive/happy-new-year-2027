@@ -172,8 +172,8 @@ function wheel(track,i,edit,signal,entering){
    }
    const first=Math.floor(position-limit),last=Math.ceil(position+limit)
    for(const [j,el] of rows)if(j<first||j>last){el.remove();rows.delete(j)}
-   const sizes=[22,20,13,13],alphas=[1,.7,.5,0]
-   const heights=[400,333.5,273,212.5]
+   const sizes=[20,20,13,13],alphas=[1,.7,.5,0]
+   const heights=[399.5,333.5,273,212.5]
    for(let j=first;j<=last;j++){
      let el=rows.get(j)
      if(!el){
@@ -187,9 +187,9 @@ function wheel(track,i,edit,signal,entering){
      const y=heights[0]+Math.sign(d)*(heights[0]-lerp(heights))
      const alpha=gender&&u>1?.7*(2-u):lerp(alphas)
      el.style.opacity=ready&&u===0?0:alpha
-     const base=Number.isInteger(position)?sizes[k]:22
+     const base=Number.isInteger(position)?sizes[k]:sizes[0]
      el.style.fontSize=base+'px'
-     el.style.height=[28,25,16][Number.isInteger(position)?k:0]+'px'
+     el.style.height=[25,25,16][Number.isInteger(position)?k:0]+'px'
      el.style.lineHeight=el.style.height
      el.style.transform=`translate3d(-50%,${y-185-parseFloat(el.style.height)/2}px,0) scale(${lerp(sizes)/base})`
      el.tabIndex=u<.5?0:-1
@@ -206,9 +206,6 @@ function wheel(track,i,edit,signal,entering){
  }
  function form(){
    if(signal.aborted||drag||ready)return
-   const center=rows.get(position)
-   const oldTransform=center.style.transform
-   const startFont=getComputedStyle(center).fontFamily
    ready=add('button','ready',label(i,list[mod(position)]))
    sizePebble(ready,i,list[mod(position)])
    ready.style.left=cx+'px'
@@ -216,14 +213,11 @@ function wheel(track,i,edit,signal,entering){
    ready.style.setProperty('--gradient',(gradients[i]??143.74)+'deg')
    paint()
    if(edit||reduced())return
-   const timing={duration:1250,fill:'both',easing:'ease-in-out'}
-   const fade=center.animate([{opacity:1,fontFamily:startFont,transform:oldTransform},
-     {opacity:0,fontFamily:startFont,transform:'translate3d(-50%,200.5px,0) scale(.91)',offset:.48},
-     {opacity:0}],timing)
-   const ice=ready.animate([{opacity:0},{opacity:1,offset:.48},{opacity:1}],timing)
-   ready.freeze=Promise.all([fade.finished,ice.finished])
-   ready.freeze.catch(()=>{})
    ready.classList.add('freezing')
+   // Wait for the background only. The label stays at its final size and opacity.
+   ready.freeze=Promise.all(ready.getAnimations({subtree:true})
+     .filter(a=>a.animationName==='solidify').map(a=>a.finished))
+   ready.freeze.catch(()=>{})
  }
  function rest(){
    position=target=Math.round(position)

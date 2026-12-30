@@ -20,7 +20,7 @@ button.link:enabled:active{
  transition-duration:0s
 }
 .track,.leaving{position:absolute;inset:185px 0 280px;touch-action:none}
-.row{position:absolute;top:0;width:max-content;height:28px;line-height:28px;font-size:22px;transform-origin:center;will-change:transform,opacity}
+.row{position:absolute;top:0;width:max-content;height:28px;line-height:28px;font-size:20px;transform-origin:center;will-change:transform,opacity}
 .intro ~ .privacy-link,.skip,.report .upload:last-child{opacity:.7}
 .skip{top:575px}
 .gender{top:519px}
@@ -184,7 +184,7 @@ main.result::-webkit-scrollbar{display:none}
  -webkit-mask-image:linear-gradient(transparent 30%,black 95%);
  mask-image:linear-gradient(transparent 30%,black 95%)
 }
-.rotation h2{position:relative;margin:0 12vw;text-align:center;font:600 15px/19px Orbitron,sans-serif}
+.rotation h2{position:relative;margin:0 12vw;text-align:center;font:400 18px/23px Orbitron,sans-serif}
 @media(prefers-reduced-motion:no-preference){
  .rotation[open] h2{animation:rotate-notice .9s cubic-bezier(.4,0,.35,1)}
  @keyframes rotate-notice{from{opacity:0;transform:translateY(20vh)}}
