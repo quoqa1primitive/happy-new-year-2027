@@ -125,7 +125,7 @@ main.result::-webkit-scrollbar{display:none}
 .privacy .notice{
  flex:none;position:relative;max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:none;width:min(345px,calc(100% - 56px));margin:auto;
  padding:max(24px,env(safe-area-inset-top)) 0 max(36px,env(safe-area-inset-bottom));
- font:14px/21px Pretendard;word-break:keep-all;overflow-wrap:anywhere
+ font:calc(15px * var(--fit,1))/1.55 Pretendard;word-break:keep-all;overflow-wrap:anywhere
 }
 @media(prefers-reduced-motion:no-preference){
  .privacy.open.entering+.veil .fog{transition:mask-position 1.05s cubic-bezier(.37,0,.23,1),opacity .22s ease-out}
@@ -133,10 +133,11 @@ main.result::-webkit-scrollbar{display:none}
    transition-duration:1.15s;transition-timing-function:cubic-bezier(.37,0,.23,1)
  }
 }
-.privacy h2{margin:8px 0 18px;font:600 15px/19px Orbitron;outline:none}
+.privacy h2{margin:8px 0 18px;font:600 calc(15px * var(--fit,1))/calc(19px * var(--fit,1)) Orbitron;outline:none}
 .privacy .notice span{display:block}
 .privacy .notice [lang=en]{font-family:Orbitron,sans-serif;word-break:normal}
 .privacy .notice [lang=ko]{margin-top:4px;font-family:Pretendard}
+.privacy h2 [lang=ko]{font-size:calc(16px * var(--fit,1))}
 .privacy p{margin:14px 0 0}
 @media(prefers-reduced-motion:reduce){.veil .fog,.privacy .notice{transition:none!important}}
 .upload:disabled{opacity:.55;cursor:default}

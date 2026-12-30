@@ -3,7 +3,7 @@ const panel=document.querySelector('main')
 document.addEventListener('touchstart',()=>{},{passive:true})
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const fit=()=>Math.min(innerWidth/402,innerHeight/754,innerWidth>600?innerHeight/874:1.2)
-function resize(){panel.style.setProperty('--fit',fit())}
+function resize(){document.documentElement.style.setProperty('--fit',fit())}
 resize()
 addEventListener('resize',resize)
 const range=(n,start=0)=>Array.from({length:n},(_,i)=>start+i)
