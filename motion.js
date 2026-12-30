@@ -121,7 +121,7 @@ const tape=(()=>{
    request()
  }
  function mark(i){
-   if(i>=7)return
+   if(i>7)return
    marks.set(i,{index:frames.length,positions:new Map(pile)})
  }
  function show(frame){

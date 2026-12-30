@@ -33,17 +33,18 @@ function begin(i){
  stage=i
  locked=false
  panel.replaceChildren()
- for(let j=0;j<7;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-264:0)
+ for(let j=0;j<8;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-264:0)
 }
 // Unrotated component sizes from the 402px frame. For other strings use Hug contents.
 function sizePebble(el,i,v){
  if(v===defaults[i]&&i<6)el.style.width=[78,72,63,58,64,102][i]+'px'
 }
 function stone(i,shift=0){
- const pose=pile.get(i)??[i===1?201:202,399.5,0]
+ const pose=pile.get(i)??[i===1||i===7?201:202,i===7?366:399.5,0]
  const el=add('button','stone',label(i,values[i]),shift-22.5)
+ if(i===7)el.classList.add('attachment')
  sizePebble(el,i,values[i])
- el.style.setProperty('--gradient',gradients[i]+'deg')
+ el.style.setProperty('--gradient',(gradients[i]??143.74)+'deg')
  el.dataset.id=i
  el.style.left=-el.offsetWidth/2+'px'
  el.style.transform=poseAt(pose)
@@ -319,9 +320,9 @@ function privacy(){
  title.autofocus=true
  dlg.setAttribute('aria-labelledby',title.id)
  const lines=service?service.notice:[
-  '지금은 예시 부적을 보는 체험판이에요. 입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
-  '입력 내용은 되감기를 위해 잠시 기억하고, 결과를 열거나 페이지를 나가면 비워요. 파일은 이 기기에서만 미리 볼 수 있어요. 입력 내용과 파일을 OpenAI에 보내지 않아요.',
-  '제작자에게 입력값이나 풀이가 자동으로 전달되지 않아요. 현재 풀이 교환은 준비 중이에요.',
+  '입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
+  '입력 내용은 되감기를 위해 잠시 기억하고, 결과를 열거나 페이지를 나가면 비워요. 입력 내용과 파일을 OpenAI에 보내지 않아요.',
+  '제작자에게 입력값이나 풀이가 자동으로 전달되지 않아요.',
   '사이트를 열면 호스팅 서비스인 GitHub Pages에 접속 기록이 남을 수 있어요.'
  ]
  for(const line of lines)add('p','',line,null,sheet)
@@ -387,11 +388,20 @@ function freezeButton(button){
  const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},buttonFreezeDelay)
  session.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
 }
+function attachmentLabel(name){
+ const text=name.normalize('NFC')
+ const letters=Intl.Segmenter
+   ? Array.from(new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(text),part=>part.segment)
+   : Array.from(text)
+ return letters.slice(0,8).join('')+(letters.length>8?'…':'')
+}
 function report(){
+ values.length=7
+ const signal=session.signal
  reportFile=null
  add('h1','','Got a saju reading?')
  const group=add('div','report','')
- const hint=add('p','hint',service?'전에 받아둔 사주 풀이가 있다면\n그때 들었던 이야기까지 이어서 풀어볼게요.':'파일은 이 기기에서만 미리 볼 수 있어요.\n예시 풀이에는 반영되지 않아요.',196,group)
+ const hint=add('p','hint',service?'전에 받아둔 사주 풀이가 있다면\n그때 들었던 이야기까지 이어서 풀어볼게요.':'',196,group)
  const file=add('input','','',null,group)
  file.type='file';file.hidden=true
  file.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt'
@@ -405,18 +415,31 @@ function report(){
      hint.textContent='내용이 있는 10MB 이하 파일을 선택해 주세요.'
      return
    }
-   if(service)reportFile=chosen
-   else{
-     locked=true
-     try{
-       const {preview}=await import('./preview.mjs?v=16')
-       if(!await preview(chosen))return
-     }catch{
-       hint.textContent='미리보기를 열 수 없어요. 다시 시도해 주세요.'
-       return
-     }finally{locked=false}
+   locked=true
+   try{
+     if(service)reportFile=chosen
+     else{
+       const {validateAttachment}=await import('./preview.mjs?v=29')
+       await validateAttachment(chosen)
+     }
+   }catch{
+     if(!signal.aborted){
+       hint.textContent='파일을 열 수 없어요. 잠금이 없는 PDF, PNG, JPG, WebP 또는 TXT를 선택해 주세요.'
+       locked=false
+     }
+     return
    }
-   render(8)
+   if(signal.aborted)return
+   tape.mark(7)
+   values[7]=attachmentLabel(chosen.name)
+   group.replaceChildren()
+   const chip=add('span','center ready pick upload attachment',values[7],343.5,group)
+   if(!reduced())chip.classList.add('freezing')
+   await new Promise(resolve=>setTimeout(resolve,reduced()?600:1250))
+   if(signal.aborted)return
+   chip.remove()
+   await fall(stone(7),7,[201,366,0])
+   if(!signal.aborted)render(8)
  }
  add('button','center link upload','No thanks',420,group).onclick=()=>{if(!locked)render(8)}
 }

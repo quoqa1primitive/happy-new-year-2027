@@ -13,7 +13,7 @@ function roundedBody(x,y,w,angle){
 function poseAt([x,y,a]){
  return `translate3d(${x}px,${y}px,0) rotate(${a}rad)`
 }
-async function fall(el,i){
+async function fall(el,i,release=[i===1?201:202,399.5,0]){
  const {Engine,Composite,Bodies,Body}=Matter
  const engine=Engine.create({gravity:{x:0,y:1,scale:.0024},positionIterations:10})
  const wall=(x,y,w,h)=>Bodies.rectangle(x,y,w,h,{isStatic:true})
@@ -21,7 +21,7 @@ async function fall(el,i){
  Composite.add(engine.world,[floor,wall(-20,400,40,800),wall(422,400,40,800)])
  const items=Array.from(panel.querySelectorAll('.stone'),node=>{
    const id=Number(node.dataset.id)
-   const origin=node===el?[i===1?201:202,399.5,0]:pile.get(id)
+   const origin=node===el?release:pile.get(id)
    const [x,y,a]=origin
    const body=roundedBody(x,y,node.offsetWidth,a)
    // Slight release spin, never any horizontal launch velocity.

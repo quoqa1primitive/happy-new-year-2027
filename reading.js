@@ -57,14 +57,12 @@ function result(card){
    add('p','',entry.observation,null,row)
    add('p','',entry.suggestion,null,row)
  }
- if(!card)add('small','example','예시 부적',null,panel)
  const trade=add('section','trade','')
  add('h2','','Show me yours,\nI’ll show you mine.',null,trade)
  add('p','','서로의 2027년을 살짝 들여다볼까요?',null,trade)
  const exchange=add('button','','Trade readings with Yutaek ↗',null,trade)
  exchange.disabled=!card||!service?.trade
- if(exchange.disabled)add('small','','풀이 교환은 준비 중이에요.',null,trade)
- else exchange.onclick=()=>service.trade(card,trade)
+ if(!exchange.disabled)exchange.onclick=()=>service.trade(card,trade)
  let turning=false
  async function turn(){
    if(turning)return
