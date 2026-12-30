@@ -8,14 +8,15 @@ resize()
 addEventListener('resize',resize)
 const range=(n,start=0)=>Array.from({length:n},(_,i)=>start+i)
 const choices=[range(127,1900),'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),[],range(24),range(60),['Male','Female','Non-binary'],'INFJ INFP INTJ INTP ISFJ ISFP ISTJ ISTP ENFJ ENFP ENTJ ENTP ESFJ ESFP ESTJ ESTP'.split(' ')]
-const defaults=[1960,'MAR',17,12,12,'Female','INTJ']
+const defaults=[2000,'JAN',1,12,0,'Female','INTJ']
 const gradients=[143.738,141.527,137.755,135.39,138.203,150,143.74]
 const rollFreezeDelay=500,buttonFreezeDelay=1000
 const values=[]
 let stage,session,locked=false
 function label(i,v){
  if(i===2)return v+([11,12,13].includes(v)?'th':(['th','st','nd','rd'][v%10]||'th'))
- if(i===3||i===4)return v+(i===3?'h':'m')
+ if(i===3)return v+'h'
+ if(i===4)return String(v).padStart(2,'0')+'m'
  return v
 }
 function add(tag,cls,text,top,parent=panel){
@@ -36,8 +37,9 @@ function begin(i){
  for(let j=0;j<8;j++)if(j!==i&&values[j]!=null)stone(j,i===8?-264:0)
 }
 // Unrotated component sizes from the 402px frame. For other strings use Hug contents.
+const figmaSamples=[1960,'MAR',17,12,12,'Female']
 function sizePebble(el,i,v){
- if(v===defaults[i]&&i<6)el.style.width=[78,72,63,58,64,102][i]+'px'
+ if(i<figmaSamples.length&&v===figmaSamples[i])el.style.width=[78,72,63,58,64,102][i]+'px'
 }
 function stone(i,shift=0){
  const pose=pile.get(i)??[i===1||i===7?201:202,i===7?366:399.5,0]
