@@ -300,10 +300,7 @@ fortune teller!
 do you wanna enter?
 you enter data, but the data
 only used for a saju poori,
-and the data will be deleted
-
-뒤로가기? 안만들었으니까?실수없이
-고르세여.`)
+and the data will be deleted`)
  add('button','center link','Yes, let me in',548).onclick=()=>{tape.watch();render(0)}
 }
 const resultText="풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트 풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트풀이 텍스트"
