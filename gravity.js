@@ -25,7 +25,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
    const [x,y,a]=origin
    const body=roundedBody(x,y,node.offsetWidth,a)
    // Slight release spin, never any horizontal launch velocity.
-   if(node===el&&pile.size)Body.setAngularVelocity(body,(i%2?1:-1)*.009)
+   if(node===el)Body.setAngularVelocity(body,(i%2?1:-1)*.009)
    Composite.add(engine.world,body)
    return {node,id,body,path:[origin]}
  })

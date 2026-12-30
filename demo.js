@@ -522,13 +522,19 @@ function requestMotionOnEntry(){
 }
 // Only fresh IMU samples count. Brief zero crossings occur between strokes.
 function shakeDetector(onStop=()=>{}){
- let start,stroke,active,timer
+ // Require repeated opposing strokes, not a pickup or a single bump.
+ const minStroke=7 // m/s², after removing gravity
+ let start,stroke,active,timer,reversals=0
+ function deliberate(){
+   return reversals>=3&&stroke.time-start>=350
+ }
  function reset(){
    clearTimeout(timer)
    start=stroke=active=null
+   reversals=0
  }
  function stop(){
-   if(stroke&&stroke.time>start)onStop()
+   if(deliberate())onStop()
    reset()
  }
  function sample(a,now){
@@ -540,7 +546,7 @@ function shakeDetector(onStop=()=>{}){
      clearTimeout(timer)
      timer=setTimeout(stop,Math.min(181,451-(now-stroke.time)))
    }
-   if(strength<5.5)return false
+   if(strength<minStroke)return false
    if(!stroke){
      start=now
      stroke={a,time:now,strength}
@@ -548,6 +554,7 @@ function shakeDetector(onStop=()=>{}){
    }
    const dot=a.reduce((sum,v,i)=>sum+v*stroke.a[i],0)
    if(now-stroke.time>=65&&dot<-.35*strength*stroke.strength){
+     reversals++
      stroke={a,time:now,strength}
      clearTimeout(timer)
      timer=setTimeout(stop,181)
@@ -555,13 +562,13 @@ function shakeDetector(onStop=()=>{}){
      stroke.a=a
      stroke.strength=strength
    }
-   return now-start>=2000&&now-stroke.time<=250
+   return deliberate()&&now-start>=2000&&now-stroke.time<=250
  }
  return {reset,sample}
 }
 function shake(departure){
  const signal=session.signal
- const button=add('button','center','Shake your fate.',508+shakeOffset)
+ const button=add('button','center','Shake your fate',508+shakeOffset)
  button.setAttribute('aria-live','polite')
  if(service){
    add('p','hint',service.beforeSend,602+shakeOffset)
@@ -595,7 +602,7 @@ function shake(departure){
    if(signal.aborted)return
    let gravity,lastSample=-Infinity,hasLinear=false
    const sustained=shakeDetector(()=>{
-     if(!blocked())button.textContent='Shake longer'
+     if(!blocked())button.textContent='Shake longer!'
    })
    signal.addEventListener('abort',sustained.reset,{once:true})
    const vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null
