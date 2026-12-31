@@ -49,7 +49,7 @@ const pebbleAudio=(()=>{
    const elapsed=(animation.currentTime??0)/1000
    const delay=.05-elapsed-(ac.outputLatency||ac.baseLatency||0)
    if(elapsed>.3)return
-   const voice=freezing=play(ice,.34,ac.currentTime+Math.max(0,delay),Math.max(0,-delay))
+   const voice=freezing=play(ice,.17,ac.currentTime+Math.max(0,delay),Math.max(0,-delay))
    if(voice)animation.finished.then(()=>fade(voice),()=>fade(voice))
  }
  function impact(speed,delay=0,wall=false){
