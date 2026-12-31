@@ -362,7 +362,9 @@ function wheel(track,i,edit,signal,entering){
    clearPress()
    clearTimeout(timer);cancelAnimationFrame(raf)
    if(ready){
-     if(!ready.iceAnimation||ready.iceAnimation.playState==='finished')pebbleAudio.crack?.()
+     // The first movement breaks both forming and fully frozen pebbles.
+     ready.iceAnimation?.cancel()
+     pebbleAudio.crack?.()
      for(const row of rows.values())row.getAnimations().forEach(a=>a.cancel())
    }
    ready?.remove();ready=null
@@ -763,23 +765,37 @@ for the full experience.`)
  const signal=session.signal
  let entering=false
  const waitForIce=()=>Promise.race([pebbleAudio.ready,new Promise(r=>setTimeout(r,1500))])
- const timer=setTimeout(async()=>{
-   if(reduced()||!pebbleAudio.ready)return
-   await waitForIce()
-   if(!entering&&!signal.aborted)solidify(enter)
+ // QR entry may have no audio context until the first gesture.
+ const timer=setTimeout(()=>{
+   if(!reduced()&&!entering&&!signal.aborted)solidify(enter)
  },buttonFreezeDelay)
  signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
  enter.onclick=async()=>{
    if(entering)return
    entering=true
    clearTimeout(timer)
-   for(const a of enter.getAnimations({subtree:true}))if(a.animationName==='solidify')a.pause()
+   const ice=enter.getAnimations({subtree:true}).find(a=>a.animationName==='solidify'&&a.playState==='running')
+   ice?.pause()
    pebbleAudio.stop()
    roulette.unlock()
    pebbleAudio.click?.()
    motionPermission??=requestMotionOnEntry()
-   await motionPermission
+   const granted=await motionPermission
    if(signal.aborted)return
+   if(ice){
+     ice.play()
+     pebbleAudio.freeze(ice)
+     await ice.finished.catch(()=>{})
+     if(signal.aborted)return
+   }
+   if(!granted){
+     motionPermission=null
+     entering=false
+     if(!reduced()&&!enter.classList.contains('freezing'))solidify(enter)
+     if(!panel.querySelector('.motion-help'))add('p','hint motion-help',
+       !isSecureContext||!window.DeviceMotionEvent?'Open this link on a phone with motion sensors.':'Allow motion access in your browser settings, then tap “let me in” again.',660)
+     return
+   }
    roulette.prepare()
    // An early tap (or direct, ungated entry) defers the button effect until permission settles.
    if(!reduced()&&!enter.classList.contains('freezing')){
