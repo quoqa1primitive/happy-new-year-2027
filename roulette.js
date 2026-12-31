@@ -145,12 +145,12 @@ const roulette=(()=>{
      const [x,y,size]=layout[pose]
      function label(lang){
        canvas.lang=lang
-       canvas.setAttribute('aria-label',word+' · '+layout[pose][lang==='ko'?8:7])
+       canvas.setAttribute('aria-label',word+' · '+layout[pose][7]+' · '+layout[pose][8])
      }
      label('ko')
      canvas.setLanguage=lang=>{
        label(lang)
-       paint(ctx,image,pose,word,500,lang)
+       paint(ctx,image,pose,word,500)
      }
      const lift=result(card,canvas,quiet?null:{
       dx:((804-size)/2-x)/2,dy:((1200-size)/2-y)/2
@@ -158,7 +158,7 @@ const roulette=(()=>{
      hit(1)
      const start=performance.now()
      function reveal(now){
-      paint(ctx,image,pose,word,quiet?500:now-start,canvas.lang)
+      paint(ctx,image,pose,word,quiet?500:now-start)
       if(!quiet&&now-start<500)frame=requestAnimationFrame(reveal)
       else lift?.()
      }
@@ -203,7 +203,7 @@ const roulette=(()=>{
    queue=pending.concat(braking(t,n,target))
   })
  }
- function paint(ctx,img,id,word,t,lang){
+ function paint(ctx,img,id,word,t){
   const [x,y,size,cx,cy,right,base,en,ko,enWidth]=layout[id]
   ctx.clearRect(0,0,804,1200)
   ctx.drawImage(img,x,y,size,size)
@@ -225,8 +225,8 @@ const roulette=(()=>{
    ctx.restore()
   }
   Array.from(word).forEach((c,i)=>text(c,i,cx,cy+i*84,'76px Shippori,serif',i===1?71:68))
-  if(lang==='en')text(en,5,right,base+50,'400 40px Orbitron',enWidth)
-  else text(ko,5,right,base+50,'400 38px Pretendard',134)
+  text(en,4,right,base,'400 40px Orbitron',enWidth)
+  text(ko,5,right,base+50,'400 38px Pretendard',134)
  }
  return {prepare,run,cancel,unlock}
 })()
