@@ -603,10 +603,10 @@ function shake(departure){
    const file=reportFile
    clearInputs()
    panel.replaceChildren()
-   if(!service)return result()
-   add('p','center','Consulting the universe…',392)
-   try{result(await service.generate(payload,file))}
-   catch{
+   try{
+     await roulette.run(service?service.generate(payload,file):Promise.resolve(null))
+   }catch{
+     roulette.cancel()
      panel.replaceChildren()
      add('p','hint','잠시 후 다시 시도해 주세요.',355)
      add('button','center link','Try again',410).onclick=welcome
@@ -675,6 +675,7 @@ let’s find out.`)
  freezeButton(enter)
  enter.onclick=()=>{
    motionPermission??=requestMotionOnEntry()
+   roulette.prepare()
    tape.watch()
    render(0)
  }

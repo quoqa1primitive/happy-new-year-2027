@@ -28,7 +28,7 @@ const examples=[
 ]
 const attitudes=['SO_WHAT','HOW_DARE_YOU','FUCK_IT_LETS_GO','LOOK_AT_ME']
 const fields=['assets','career','acquaintances','family','romance','health_appearance','self_understanding','taste','changing_world']
-function result(card){
+function result(card,hero){
  begin(9)
  panel.classList.add('result')
  panel.scrollTop=0
@@ -41,10 +41,13 @@ function result(card){
    yearly_flow:flow,music:{title:song,artist,reason:examples[i][1]},
    domains:Object.fromEntries(areas.map(([,observation,suggestion],j)=>[fields[j],{observation,suggestion}]))
  }
- const img=add('img','sheep','')
- img.src='assets/'+id+'.png'
- img.width=w
- img.alt=''
+ if(hero)panel.append(hero)
+ else{
+   const img=add('img','sheep','')
+   img.src='assets/'+id+'.png'
+   img.width=w
+   img.alt=''
+ }
  const details=add('article','reading','')
  add('h2','attitude',name,null,details).lang='en'
  add('strong','',reading.headline,null,details)
@@ -66,6 +69,10 @@ function result(card){
    if(entry.quote)add('blockquote','',entry.quote,null,row)
    add('p','',entry.observation,null,row)
    add('p','',entry.suggestion,null,row)
+ }
+ if(reading.blessing){
+   const closing=add('section','blessing','',null,details)
+   add('p','',reading.blessing,null,closing)
  }
  const trade=add('section','trade','')
  add('h2','','Show me yours,\nI’ll show you mine.',null,trade)

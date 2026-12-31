@@ -190,3 +190,8 @@ main.result::-webkit-scrollbar{display:none}
  @keyframes rotate-notice{from{opacity:0;transform:translateY(20vh)}}
 }
 .rotation:focus{outline:none}
+.roulette{
+ display:block;width:402px;height:600px;position:absolute;top:137px;left:0;
+ filter:url(#key);
+}
+.result .roulette{position:relative;top:auto;margin:calc((min(874px,100dvh / var(--fit,1)) - 600px)/2) auto 0}
