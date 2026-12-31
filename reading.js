@@ -35,6 +35,8 @@ function sampleCard(i){
  const songs=['남의 시선이 신경 쓰이는 아침에','긴 설명 없이도 거절하고 싶은 날','첫 장을 펼칠 때 어울리는 리듬','오늘은 내가 무대 한가운데']
  const headlines=['장바구니에 하루를 선물해요','내 이름을 걸고 먼저 보여줄 일','초대에 답하기 전 내 저녁부터','가족 안에서 내 몫은 어디까지일까','우리에게 편안한 연락의 간격','어깨가 먼저 알아차린 쉬는 시간','다른 선택을 한 날의 공통점','다시 듣는 두 곡에 숨은 내 취향','새 도구가 내 하루를 바꿀까']
  return {attitude_type:attitudes[i],
+  pillars:[['기묘','정축','갑자','경오'],['기묘','정축','정묘','병오'],['기묘','병자','임술','병오'],['기묘','정축','병인','갑오']][i],
+  mbti:['INFP','ISFJ','ENTP','ENFJ'][i],
   idiom:{headline:mottos[i],hanja,reading,meaning,reason:examples[i][0]},
   reading:{
    preface:[
@@ -55,7 +57,7 @@ function result(card,hero,offset){
  const pose=new URLSearchParams(location.search).get('pose')
  const i=card?attitudes.indexOf(card.attitude_type):({'0':1,'1':3,'2':0,'3':2}[pose]??0)
  const [,id,w]=designs[i]
- const {idiom,reading}=card??sampleCard(i)
+ const {idiom,reading,pillars,mbti}=card??sampleCard(i)
  if(hero){
    // Keep about 72px between the bottom caption and the opening title.
    // Align the top of each sculpture 60px below the viewport edge.
@@ -74,6 +76,12 @@ function result(card,hero,offset){
  function section(cls,title,paragraphs,quote){
    const row=add('section',cls,'',null,details)
    if(title)add('h2','',title,null,row)
+   if(cls==='preface'&&pillars&&mbti){
+     const units=['년','월','일','시']
+     const chart=pillars.map((v,j)=>v?v+units[j]:units[j]+'주 미상').join(' · ')
+     add('p','profile-line','사주: '+chart,null,row)
+     add('p','profile-line','MBTI: '+mbti,null,row)
+   }
    if(quote)add('blockquote','',quote,null,row)
    for(const text of paragraphs)add('p','',text,null,row)
  }
@@ -90,7 +98,7 @@ function result(card,hero,offset){
  const trade=readingFooter(card,hero,details,song)
  if(!offset)return
  // Match the spinning canvas center before the first reveal frame.
- const distance=panel.clientHeight/2-300+offset.dy-parseFloat(hero.style.marginTop)
+ const distance=panel.clientHeight/2-300+12+offset.dy-parseFloat(hero.style.marginTop)
  const start='translateY('+distance+'px)'
  const heroStart='translate('+offset.dx+'px,'+distance+'px)'
  hero.style.transform=heroStart

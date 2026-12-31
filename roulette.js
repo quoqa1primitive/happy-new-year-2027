@@ -36,6 +36,7 @@ const roulette=(()=>{
    video.muted=true
    video.playsInline=true
    video.loop=false
+   video.playbackRate=.98
    video.preload='auto'
    video.onerror=fallbackFrames
    video.src='assets/rotation.mp4?v=48'
@@ -51,37 +52,34 @@ const roulette=(()=>{
    }catch{} // Visuals still work when audio is unavailable.
   })
  }
- // Inverse of accumulated turns. No assumed response time or fixed waiting loop.
+ // Accumulate intervals from elapsed time, independent of request duration.
+ const turns=[0]
  function crossing(n){
-  if(n>34)return crossing(34)+(n-34)*4/3
-  const b=30-n
-  return 6*n/(Math.sqrt(b*b+6.6*n)+b)
+  while(turns.length<=n){
+   const t=turns.at(-1)
+   const gap=Math.min(3,.1+2.92*(1-Math.exp(-((t/26)**1.5))))
+   turns.push(t+gap)
+  }
+  return turns[n]
  }
  function braking(t,n,target){
+  const start=crossing(n),span=t+3-start
+  const first=crossing(n+1)-start
+  // At cruising intervals above 1.5s two full cuts may no longer fit.
+  // Settle on the still directly if this clip has at least 1.5s left.
+  if(2*first>span&&t-start<=1.5)return [[start+3,target]]
+  const total=Math.max(span,2*first)
+  // Increase each successive interval by a small increment. Solve for
+  // the number of cuts that best fits a natural stop near the response.
+  const count=Math.max(2,Math.floor(2*total/(first+Math.min(3,first+.75))))
+  const delta=2*(total-count*first)/(count*(count-1))
   const cuts=[]
-  const age=t-crossing(n)
-  // If this pose is already over a second old, spread the remaining time
-  // over three cuts so none exceeds two seconds or accelerates at the end.
-  if(age>1){
-   const step=(3+age)/3
-   const a=(n+1)%4
-   let b=(a+1)%4
-   while(b===target||b===a)b=(b+1)%4
-   return [[crossing(n)+step,a],[crossing(n)+2*step,b],[t+3,target]]
+  for(let j=1;j<count;j++){
+   let pose=(n+j)%4
+   if(j===count-1)while(pose===target||pose===(n+j-1)%4)pose=(pose+1)%4
+   cuts.push([start+j*first+j*(j-1)*delta/2,pose])
   }
-  let last=n+1
-  while(crossing(last+1)<=t+1)last++
-  const span=crossing(last)-t
-  const brake=span>0?1/(span*span)-1:0
-  for(let k=n+1;k<last;k++){
-   const x=crossing(k)-t
-   cuts.push([x<=0?t:t+x/Math.sqrt(1-brake*x*x),k%4])
-  }
-  let pose=last%4
-  while(pose===target||pose===(last-1)%4)pose=(pose+1)%4
-  // Late responses can fall inside an already long cut. Avoid speeding it up.
-  const end=Math.max(t+1,Math.min(crossing(last),t+(3-(t-crossing(n)))/2))
-  cuts.push([end,pose],[t+3,target])
+  cuts.push([total===span?t+3:start+total,target])
   return cuts
  }
  function cancel(){active?.abort();active=null}

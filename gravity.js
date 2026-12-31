@@ -1,6 +1,7 @@
 // Share the audio context unlocked by the entry tap with the roulette.
 const pebbleAudio=(()=>{
- let ac,output,ice,iceReady,stone,last=-Infinity,freezing
+ let ac,output,ice,iceReady,freezing,previous=-1
+ const samples=[],recent=[]
  const voices=new Set()
  function prepare(context){
    if(!context||ac)return
@@ -14,12 +15,14 @@ const pebbleAudio=(()=>{
      return ac.decodeAudioData(await res.arrayBuffer())
    }
    iceReady=load('ice_freeze_soft_high_spatial').then(b=>ice=b).catch(()=>{})
-   load('pebble_fall_spatial').then(b=>stone=b).catch(()=>{})
+   const names=['pebble_fall','pebble_collision_01','pebble_collision_02']
+   names.forEach((name,i)=>load(name+'_spatial').then(b=>samples[i]=b).catch(()=>{}))
  }
- function play(buffer,volume,at,offset){
-   if(!buffer||ac.state!=='running'||document.hidden||voices.size>=6)return
+ function play(buffer,volume,at,offset,rate=1){
+   if(!buffer||ac.state!=='running'||document.hidden)return
    const src=ac.createBufferSource(),gain=ac.createGain()
    src.buffer=buffer
+   src.playbackRate.value=rate
    gain.gain.value=volume
    if(buffer===ice&&offset>0){
      gain.gain.setValueAtTime(0,at)
@@ -49,15 +52,28 @@ const pebbleAudio=(()=>{
    const voice=freezing=play(ice,.34,ac.currentTime+Math.max(0,delay),Math.max(0,-delay))
    if(voice)animation.finished.then(()=>fade(voice),()=>fade(voice))
  }
- function impact(speed,delay=0){
-   if(!stone||speed<2.5)return
-   const at=ac.currentTime+delay
-   if(at-last<.115)return
-   if(play(stone,Math.min(.66,.12+speed*.026),at,.072))last=at
+ function impact(speed,delay=0,wall=false){
+   if(!ac||speed<1.35||document.hidden)return
+   // Precomputed drops can compensate for device latency. Live contacts play immediately.
+   const latency=(ac.outputLatency||ac.baseLatency||0)+.006
+   const at=ac.currentTime+Math.max(0,delay-latency)
+   while(recent.length&&recent[0]<at-.3)recent.shift()
+   const cluster=recent.filter(t=>at-t<.035).length
+   if(cluster>=3||recent.length>=10)return
+   const available=[0,1,2].filter(i=>samples[i])
+   if(!available.length)return
+   const choices=available.length===1?available:available.filter(i=>i!==previous)
+   const i=wall&&choices.includes(0)?0:choices[Math.floor(Math.random()*choices.length)]
+   const level=Math.min(.65,.055+speed*.029)*(i===0?.79:1)/Math.sqrt(1+cluster)
+   const rate=.94+Math.random()*.12
+   if(play(samples[i],level,at,i===0?.072:.009,rate)){
+     previous=i
+     recent.push(at)
+   }
  }
  function stop(){
    for(const voice of voices)fade(voice)
-   last=-Infinity
+   recent.length=0
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  return {prepare,freeze,impact,stop,get ready(){return iceReady}}
@@ -65,13 +81,22 @@ const pebbleAudio=(()=>{
 
 // Matter reports new contacts before resolving them. Ignore resting contacts.
 function impacts(engine,hit){
+ const last=new Map()
  Matter.Events.on(engine,'collisionStart',({pairs})=>{
-   let peak=0
-   for(const {bodyA:a,bodyB:b,collision:{normal:n}} of pairs){
-     const speed=(a.velocity.x-b.velocity.x)*n.x+(a.velocity.y-b.velocity.y)*n.y
-     peak=Math.max(peak,Math.abs(speed)*2)
+   const contacts=[]
+   for(const {id,bodyA:a,bodyB:b,collision:{normal:n,supports}} of pairs){
+     if(engine.timing.timestamp-(last.get(id)??-Infinity)<55)continue
+     const point=supports[0]
+     function normalSpeed(body){
+       const {position:p,velocity:v,angularVelocity:w}=body
+       return (v.x-w*(point.y-p.y))*n.x+(v.y+w*(point.x-p.x))*n.y
+     }
+     const speed=Math.abs(normalSpeed(a)-normalSpeed(b))*2
+     if(speed<1.35)continue
+     last.set(id,engine.timing.timestamp)
+     contacts.push({speed,wall:a.isStatic||b.isStatic})
    }
-   if(peak>=2.5)hit(peak)
+   contacts.sort((a,b)=>b.speed-a.speed).forEach(hit)
  })
 }
 
@@ -121,7 +146,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
    return resting.size===items.length+1
  }
  const contacts=[]
- impacts(engine,speed=>contacts.push({tick:items[0].path.length,speed}))
+ impacts(engine,contact=>contacts.push({tick:items[0].path.length,...contact}))
  let quiet=0,best=Infinity,stop=0
  for(let t=0;t<=720&&quiet<14;t++){
    Engine.update(engine,stepMs)
@@ -177,7 +202,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
      }
      for(const item of items)item.path.push(item===falling?[x,landing,0]:item.path[0])
      if(hit||height===705.5){
-       contacts.splice(0,contacts.length,{tick,speed:16})
+       contacts.splice(0,contacts.length,{tick,speed:16,wall:!hit})
        break
      }
    }
@@ -192,8 +217,8 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
        (500+1400*(j-60)/(path.length-61))/duration
    }))
    // The simulation ran ahead, so use the same time mapping as the animation.
-   if(node===el&&!reduced())for(const {tick,speed} of contacts){
-     if(frames[tick])pebbleAudio.impact(speed,frames[tick].offset*duration/1000)
+   if(node===el&&!reduced())for(const {tick,speed,wall} of contacts){
+     if(frames[tick])pebbleAudio.impact(speed,frames[tick].offset*duration/1000,wall)
    }
    return node.animate(frames,{duration:reduced()?0:duration,fill:'both'}).finished
  }))
@@ -216,8 +241,8 @@ function shakeWorld(signal){
    wall(-20,530,40,500),wall(422,530,40,500),...stones.map(s=>s.body)])
  let raf=0,last=0,elapsed=0,sample=-Infinity,ax=0,ay=0,quiet=0
  let lastShake=-Infinity
- impacts(engine,speed=>{
-   if(performance.now()-lastShake<450)pebbleAudio.impact(speed)
+ impacts(engine,({speed,wall})=>{
+   if(performance.now()-lastShake<850)pebbleAudio.impact(speed,0,wall)
  })
  function frame(now){
    raf=0
@@ -252,10 +277,7 @@ function shakeWorld(signal){
    ax=limit(-x*Math.cos(angle)+y*Math.sin(angle))
    ay=limit(x*Math.sin(angle)+y*Math.cos(angle)-.8*Math.abs(z))
    if(Math.hypot(ax,ay)<.18){ax=ay=0;return}
-   if(Math.hypot(x,y,z)>=7&&now-lastShake>=210){
-     lastShake=now
-     pebbleAudio.impact(8)
-   }
+   if(Math.hypot(x,y,z)>=7)lastShake=now
    sample=now
    if(!raf){quiet=0;last=now;raf=requestAnimationFrame(frame)}
  }

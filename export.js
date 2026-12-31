@@ -88,14 +88,14 @@ function storyGuide(hero,song){
    add('h2','',title,null,content).lang='en'
    const row=add('div','story-value','',null,content)
    const text=add('span','',value,null,row)
-   const copy=add('button','link','복사',null,row)
+   const copy=add('button','copy-icon','',null,row)
+   copy.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></g><path class="check" d="m4 12 5 5 11-11"/></svg>'
    copy.setAttribute('aria-label',label+' 복사')
    copies.push(copy)
    copy.onclick=async()=>{
      try{
        await navigator.clipboard.writeText(value)
-       for(const button of copies)button.textContent='복사'
-       copy.textContent='복사됨'
+       for(const button of copies)button.classList.toggle('copied',button===copy)
        feedback.textContent=label+' 복사 완료'
      }catch{
        const range=document.createRange()
@@ -109,13 +109,13 @@ function storyGuide(hero,song){
  }
  line("Don’t forget to tag me.",'@tiktaek_','계정')
  line('Your soundtrack.',song.title+' — '+song.artist,'추천곡')
- add('p','','스토리에서 @tiktaek_을 언급하고 음악 스티커로 추천곡을 찾아보세요. 마지막으로 복사한 항목만 붙여넣을 수 있어요.',null,content)
+ add('p','','스토리에서 @tiktaek_을 언급하고 음악 스티커로 추천곡을 찾아보세요.',null,content)
  const feedback=add('div','story-feedback','',null,content)
  feedback.setAttribute('role','status')
  const actions=add('div','story-actions','',null,content)
  const file=storyFile(hero)
  const share=!!navigator.share&&navigator.canShare?.({files:[file]})
- const proceed=add('button','link',share?'Share to Instagram ↗':'스토리 이미지 저장',null,actions)
+ const proceed=add('button','send-pebble',share?'Share to Instagram ↗':'스토리 이미지 저장',null,actions)
  proceed.onclick=async()=>{
    if(share){
      try{
@@ -170,6 +170,7 @@ function readingFooter(card,hero,details,song){
  exchange.disabled=!card||!service?.trade
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
  note.onclick=()=>openSheet('note-dialog',(dialog,content,dismiss)=>{
+   status.textContent=''
    dialog.setAttribute('aria-label',footerLabels[3][1])
    const title=add('h2','','',null,content)
    add('span','',footerLabels[3][0],null,title).lang='en'
@@ -203,8 +204,7 @@ function readingFooter(card,hero,details,song){
        await service.sendNote({id,name:name.value.trim(),message:message.value.trim()})
        dialog.removeAttribute('aria-busy')
        dismiss()
-       status.textContent='유택에게 한마디를 보냈어요. 고마워요!'
-       note.disabled=true
+       status.textContent='메시지가 전송되었습니다.'
      }catch{
        dialog.removeAttribute('aria-busy')
        hint.textContent='전송을 확인하지 못했어요. 다시 시도해 주세요.'

@@ -203,7 +203,7 @@ main.result::-webkit-scrollbar{display:none}
 }
 .rotation:focus{outline:none}
 .roulette{
- display:block;width:402px;height:600px;position:absolute;top:137px;left:0;
+ display:block;width:402px;height:600px;position:absolute;top:149px;left:0;
  filter:url(#key);
 }
 .result .roulette{position:relative;top:auto;margin:0 auto;pointer-events:none}
@@ -229,7 +229,7 @@ main.result::-webkit-scrollbar{display:none}
 .note-dialog label:focus-within{font-weight:600}
 .note-dialog textarea{height:104px}
 .story-actions{margin-top:16px}
-.note-dialog .send-pebble{
+.privacy .send-pebble{
  display:flex;align-items:center;justify-content:center;margin:26px auto 0;padding:12px 26px;
  font:400 16px/1.4 Pretendard;transition:transform .16s ease-out
 }
@@ -237,3 +237,9 @@ main.result::-webkit-scrollbar{display:none}
 .story-value{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:-10px 0 24px}
 .story-value span{font-family:Orbitron,Pretendard,sans-serif;word-break:normal;user-select:text;-webkit-user-select:text}
 .story-feedback{min-height:26px;padding-top:6px;font-size:13px}
+
+.story-actions .send-pebble{font-family:Orbitron,Pretendard,sans-serif;white-space:normal}
+.copy-icon{display:grid;place-items:center}
+.copy-icon .check,.copy-icon.copied g{display:none}
+.copy-icon.copied .check{display:block}
+.reading .preface .profile-line+.profile-line{margin-top:2px}
