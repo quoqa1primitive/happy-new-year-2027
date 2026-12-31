@@ -186,7 +186,7 @@ function readingFooter(card,hero,details,song){
    const message=field('textarea','한마디',500)
    const hint=add('p','',service?.sendNote?'유택이 볼 수 있도록 이름과 메시지, 보낸 시각을 Cloudflare에 저장해요.':'미리보기에서는 메시지를 보내거나 저장하지 않아요.',null,form)
    hint.setAttribute('role','status')
-   const send=add('button','link','보내기',null,form)
+   const send=add('button','send-pebble','보내기',null,form)
    send.disabled=true
    let id
    form.oninput=()=>{
