@@ -30,10 +30,10 @@ const roulette=(()=>{
    video=document.createElement('video')
    video.muted=true
    video.playsInline=true
-   video.loop=true
+   video.loop=false
    video.preload='auto'
    video.onerror=fallbackFrames
-   video.src='assets/rotation.mp4'
+   video.src='assets/rotation.mp4?v=48'
    video.load()
   }
   if(loading)return
@@ -130,12 +130,16 @@ const roulette=(()=>{
      const image=still[pose]
      if(!image)return result(card)
      const word=card?.idiom.hanja??designs[attitudes.indexOf(types[pose])][3]
-     result(card,canvas)
+     const [x,y,size]=layout[pose]
+     const lift=result(card,canvas,quiet?null:{
+      dx:((804-size)/2-x)/2,dy:((1200-size)/2-y)/2
+     })
      hit(1)
      const start=performance.now()
      function reveal(now){
       paint(ctx,image,pose,word,quiet?500:now-start)
       if(!quiet&&now-start<500)frame=requestAnimationFrame(reveal)
+      else lift?.()
      }
      canvas.setAttribute('aria-label',word+' · '+layout[pose].slice(7,9).join(' · '))
      reveal(start)
@@ -146,10 +150,14 @@ const roulette=(()=>{
    }
    if(changed)hit(0,(queue?.[0][0]??crossing(n+1))-t)
    const k=quiet?0:pose
-   // A single decoder keeps four 960px tiles in phase even on rapid cuts.
-   const hd=!quiet&&video&&!video.paused&&video.readyState>=2
+   // Restart the forward-only clip at each cut. Hide stale frames while seeking.
+   if(changed&&video&&video.readyState>=1&&!quiet){
+    video.currentTime=0
+    if(video.ended||video.paused)video.play().catch(fallbackFrames)
+   }
+   const hd=!quiet&&video&&!video.seeking&&!video.paused&&video.readyState>=2
    const img=hd?video:(!quiet&&sheet[k])||still[k]||still.find(Boolean)
-   const j=hd?Math.floor(video.currentTime*24):img===sheet[k]?Math.min(71,Math.floor((t-since)*24)+Math.min(23,Math.floor(since*3))):0
+   const j=hd?Math.floor(video.currentTime*24):img===sheet[k]?Math.min(71,Math.floor((t-since)*24)):0
    if(img&&(img!==previous?.img||j!==previous.j||k!==previous.k)){
     ctx.clearRect(0,0,804,1200)
     // All sources share the same square crop. Use the reveal scale while spinning.

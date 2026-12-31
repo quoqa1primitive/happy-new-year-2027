@@ -48,7 +48,7 @@ function sampleCard(i){
    domains:Object.fromEntries(areas.map(([,observation,suggestion],j)=>[fields[j],{headline:headlines[j],observation,suggestion}]))
   }}
 }
-function result(card,hero){
+function result(card,hero,offset){
  begin(9)
  panel.classList.add('result')
  panel.scrollTop=0
@@ -93,4 +93,32 @@ function result(card,hero){
  const exchange=add('button','','Trade readings with Yutaek ↗',null,trade)
  exchange.disabled=!card||!service?.trade
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,trade)
+ if(!offset)return
+ // Match the spinning canvas center before the first reveal frame.
+ const distance=panel.clientHeight/2-300+offset.dy-parseFloat(hero.style.marginTop)
+ const start='translateY('+distance+'px)'
+ const heroStart='translate('+offset.dx+'px,'+distance+'px)'
+ hero.style.transform=heroStart
+ details.style.transform=start
+ trade.style.transform=start
+ const unfold=details.animate([
+   {clipPath:'inset(0 0 100% 0)',opacity:0},
+   {clipPath:'inset(0 0 '+Math.max(0,details.offsetHeight-panel.clientHeight)+'px 0)',opacity:1}
+ ],{duration:500,easing:'ease-out'})
+ let interrupted=false
+ function finish(){
+   interrupted=true
+   unfold.cancel()
+   for(const el of [hero,details,trade])el.style.transform=''
+   panel.removeEventListener('scroll',finish)
+ }
+ panel.addEventListener('scroll',finish)
+ return ()=>{
+   if(interrupted)return
+   finish()
+   for(const el of [hero,details,trade]){
+     el.animate([{transform:el===hero?heroStart:start},{transform:'none'}],
+       {duration:900,easing:'cubic-bezier(.42,0,.18,1)'})
+   }
+ }
 }
