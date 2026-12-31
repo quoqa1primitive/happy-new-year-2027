@@ -53,22 +53,31 @@ const roulette=(()=>{
   })
  }
  // Accumulate intervals from elapsed time, independent of request duration.
+ const fastGap=.1, fastCuts=30, fastDuration=fastGap*fastCuts
  const turns=[0]
  function crossing(n){
   while(turns.length<=n){
    const t=turns.at(-1)
-   const gap=Math.min(3,.1+2.92*(1-Math.exp(-((t/26)**1.5))))
-   turns.push(t+gap)
+   const age=Math.max(0,t-fastDuration)
+   const gap=Math.min(3,fastGap+2.92*(1-Math.exp(-((age/26)**1.5))))
+   turns.push(turns.length<=fastCuts?turns.length*fastGap:t+gap)
   }
   return turns[n]
  }
  function braking(t,n,target){
+  // Keep early responses on the fast cadence, reserving two cuts for
+  // the landing without adding time to the existing three-second reveal.
+  const holdUntil=Math.min(fastCuts,Math.floor((t+3)/fastGap+1e-8)-2)
+  if(n<holdUntil){
+   const fast=Array.from({length:holdUntil-n},(_,j)=>[crossing(n+j+1),(n+j+1)%4])
+   return fast.concat(braking(t,holdUntil,target))
+  }
   const start=crossing(n),span=t+3-start
   const first=crossing(n+1)-start
   // At cruising intervals above 1.5s two full cuts may no longer fit.
   // Settle on the still directly if this clip has at least 1.5s left.
-  if(2*first>span&&t-start<=1.5)return [[start+3,target]]
-  const total=Math.max(span,2*first)
+  if(2*first>span+1e-8&&t-start<=1.5)return [[start+3,target]]
+  const total=2*first>span+1e-8?2*first:span
   // Increase each successive interval by a small increment. Solve for
   // the number of cuts that best fits a natural stop near the response.
   const count=Math.max(2,Math.floor(2*total/(first+Math.min(3,first+.75))))
