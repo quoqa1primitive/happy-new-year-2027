@@ -32,6 +32,6 @@
    }finally{request=null}
  }
  const app=document.createElement('script')
- app.src='demo.js?v=88'
+ app.src='demo.js?v=92'
  document.body.append(app)
 })()

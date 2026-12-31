@@ -21,10 +21,27 @@ const roulette=(()=>{
   fallbackLoading=true
   loadImages(sheet,'webp')
  }
+ function resumeAudio(){
+  if(!ac||document.hidden||ac.state==='running'||ac.state==='closed')return
+  ac.resume().catch(()=>{})
+ }
+ // Permission dialogs, app switching and calls can interrupt Safari audio.
+ for(const event of ['focus','pageshow','pointerdown','touchend','keydown'])
+   window.addEventListener(event,resumeAudio,{capture:true,passive:true})
  function unlock(){
+  // Keep effects in the media session after the normal entry gesture.
   try{
-   ac??=new (window.AudioContext||window.webkitAudioContext)()
-   ac.resume().catch(()=>{})
+   if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'
+  }catch{}
+  try{
+   if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)()
+    document.addEventListener('visibilitychange',resumeAudio)
+    ac.addEventListener('statechange',()=>{
+     if(ac.state==='interrupted')resumeAudio()
+    })
+   }
+   resumeAudio()
    if(typeof pebbleAudio!=='undefined')pebbleAudio.prepare(ac)
   }catch{}
   return ac
@@ -95,6 +112,7 @@ const roulette=(()=>{
  window.addEventListener('pagehide',cancel)
  function run(request){
   cancel()
+  unlock()
   const controller=active=new AbortController(),{signal}=controller
   const canvas=add('canvas','roulette','')
   canvas.width=1608;canvas.height=2400

@@ -260,6 +260,7 @@ async function choose(i,v,freeze){
  render(i===3&&v===null?5:i+1)
 }
 function render(i,edit=false){
+ roulette.unlock()
  const old=panel.querySelector('.track')
  const previous=panel.querySelector('h1')
  const departure=i===8&&stage===7&&!reduced()?[...panel.querySelectorAll('h1,.report')]:null
@@ -782,6 +783,7 @@ for the full experience.`)
    motionPermission??=requestMotionOnEntry()
    const granted=await motionPermission
    if(signal.aborted)return
+   roulette.unlock()
    if(ice){
      ice.play()
      pebbleAudio.freeze(ice)

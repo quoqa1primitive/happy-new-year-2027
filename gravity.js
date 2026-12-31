@@ -5,6 +5,18 @@ const pebbleAudio=(()=>{
  const samples=[],recent=[]
  let cracking,clicking,rewinding
  const voices=new Set()
+ async function load(name){
+   for(let n=0;n<3;n++){
+     try{
+       const res=await fetch('assets/'+name+'.wav')
+       if(!res.ok)throw Error('Audio unavailable')
+       return await ac.decodeAudioData(await res.arrayBuffer())
+     }catch(error){
+       if(n===2)throw error
+       await new Promise(resolve=>setTimeout(resolve,500*(n+1)))
+     }
+   }
+ }
  function prepare(context){
    if(!context||ac)return
    ac=context
@@ -12,10 +24,6 @@ const pebbleAudio=(()=>{
    output.threshold.value=-9
    output.ratio.value=8
    output.connect(ac.destination)
-   async function load(name){
-     const res=await fetch('assets/'+name+'.wav')
-     return ac.decodeAudioData(await res.arrayBuffer())
-   }
    load('pebble_rewind_deep_reverb').then(b=>rewinding=b).catch(()=>{})
    load('pebble_ice_break').then(b=>cracking=b).catch(()=>{})
    load('pebble_button_click').then(b=>clicking=b).catch(()=>{})
@@ -84,8 +92,11 @@ const pebbleAudio=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  function cue(buffer,gain){
    if(!buffer||document.hidden)return
-   if(ac.state!=='running')ac.resume().catch(()=>{})
-   play(buffer,gain,ac.currentTime,0)
+   if(ac.state==='running')return play(buffer,gain,ac.currentTime,0)
+   const start=performance.now()
+   ac.resume().then(()=>{
+     if(performance.now()-start<120)play(buffer,gain,ac.currentTime,0)
+   }).catch(()=>{})
  }
  // The source peaks at 1.56 s, followed by a reverb tail. For short
  // rewinds take a later slice rather than pitching up the whole recording.
