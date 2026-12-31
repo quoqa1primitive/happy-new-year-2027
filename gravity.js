@@ -53,7 +53,7 @@ const pebbleAudio=(()=>{
    const elapsed=(animation.currentTime??0)/1000
    const delay=.05-elapsed-(ac.outputLatency||ac.baseLatency||0)
    if(elapsed>.3)return
-   const voice=freezing=play(ice,.034,ac.currentTime+Math.max(0,delay),Math.max(0,-delay))
+   const voice=freezing=play(ice,.017,ac.currentTime+Math.max(0,delay),Math.max(0,-delay))
    if(voice)animation.finished.then(()=>fade(voice),()=>fade(voice))
  }
  function impact(speed,delay=0,wall=false){
@@ -102,7 +102,7 @@ const pebbleAudio=(()=>{
    level.linearRampToValueAtTime(0,now+duration+.08)
    voice.src.stop(now+duration+.09)
  }
- return {prepare,freeze,impact,stop,rewind,click:()=>cue(clicking,.084),crack:()=>cue(cracking,.32),get ready(){return iceReady}}
+ return {prepare,freeze,impact,stop,rewind,click:()=>cue(clicking,.042),crack:()=>cue(cracking,.32),get ready(){return iceReady}}
 })()
 
 // Matter reports new contacts before resolving them. Ignore resting contacts.
