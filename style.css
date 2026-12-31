@@ -212,6 +212,7 @@ main.result::-webkit-scrollbar{display:none}
  display:block;width:402px;height:600px;position:absolute;top:149px;left:0;
  filter:url(#key);
 }
+.roulette-wait{font:400 14px/20px Orbitron,sans-serif;opacity:.7;pointer-events:none}
 .result .roulette{position:relative;top:auto;margin:0 auto;pointer-events:none}
 .footer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .footer-grid.waiting .footer-pebble:enabled:after{opacity:0}

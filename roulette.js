@@ -102,7 +102,9 @@ const roulette=(()=>{
   canvas.setAttribute('aria-label','Shuffling')
   const ctx=canvas.getContext('2d')
   ctx.scale(2,2)
-  let watchdog
+  let watchdog,waiting
+  const clearWait=()=>waiting?.remove()
+  signal.addEventListener('abort',clearWait,{once:true})
   const stopVideo=()=>{clearTimeout(watchdog);video?.pause()}
   if(video&&!reduced()){
    video.play().catch(()=>{if(!signal.aborted)fallbackFrames()})
@@ -138,6 +140,7 @@ const roulette=(()=>{
     }
     if(!queue.length){
      settled=true
+     clearWait()
      stopVideo()
      const image=still[pose]
      if(!image)return result(card)
@@ -167,6 +170,11 @@ const roulette=(()=>{
     }
    }else{
     while(crossing(n+1)<=t){since=crossing(++n);pose=n%4;changed=true}
+   }
+   if(!waiting&&t>=15){
+    waiting=add('p','center roulette-wait','Good things take times...',678)
+    waiting.setAttribute('role','status')
+    if(!quiet)waiting.animate([{opacity:0},{opacity:.7}],{duration:300,easing:'ease-out'})
    }
    if(changed)hit(0,(queue?.[0][0]??crossing(n+1))-t)
    const k=quiet?0:pose
@@ -216,7 +224,7 @@ const roulette=(()=>{
    ctx.globalAlpha=1-left
    ctx.font=font
    const m=ctx.measureText(str),w=m.actualBoundingBoxRight+m.actualBoundingBoxLeft
-   ctx.scale(width/w,1)
+   if(i>=4)ctx.scale(width/w,1)
    const px=m.actualBoundingBoxLeft-(i<4?w/2:w)
    const py=i<4?(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2:0
    ctx.fillStyle=ctx.strokeStyle='#ffedac';ctx.lineWidth=1.7;ctx.lineJoin='round'
@@ -224,7 +232,7 @@ const roulette=(()=>{
    else ctx.fillText(str,px,py)
    ctx.restore()
   }
-  Array.from(word).forEach((c,i)=>text(c,i,cx,cy+i*84,'76px Shippori,serif',i===1?71:68))
+  Array.from(word).forEach((c,i)=>text(c,i,cx,cy+i*84,'76px Shippori,serif'))
   text(en,4,right,base,'400 40px Orbitron',enWidth)
   text(ko,5,right,base+50,'400 38px Pretendard',134)
  }
