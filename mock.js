@@ -56,7 +56,7 @@ function startMock(){
  observer.observe(panel,{childList:true})
  roulette.run(new Promise(resolve=>setTimeout(()=>resolve(card),6000)))
 }
-for(let k=0;k<4;k++)for(const ext of ["webp","png"]){const img=new Image();img.src="assets/spin"+k+"."+ext}
+for(let k=0;k<4;k++){const img=new Image();img.src='assets/spin'+k+'.png'}
 Promise.all(['18px Orbitron','18px Pretendard','76px Shippori'].map(f=>document.fonts.load(f))).then(()=>{
  const play=add('button','center ready enter','Play',410)
  play.onclick=startMock

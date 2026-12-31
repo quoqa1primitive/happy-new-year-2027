@@ -8,21 +8,37 @@ const roulette=(()=>{
   [88,269,578,603,596,550,832,"so what","당당하게",177]
  ]
  const still=[],sheet=[],sounds=[]
- let ac,loading,active
+ let ac,loading,active,video,fallbackLoading
+ function loadImages(list,ext){
+  for(let k=0;k<4;k++){
+   const img=new Image()
+   img.onload=()=>{list[k]=img}
+   img.src='assets/spin'+k+'.'+ext
+  }
+ }
+ function fallbackFrames(){
+  if(fallbackLoading||reduced())return
+  fallbackLoading=true
+  loadImages(sheet,'webp')
+ }
  function prepare(){
   try{
    ac??=new (window.AudioContext||window.webkitAudioContext)()
    ac.resume().catch(()=>{})
   }catch{}
+  if(!loading&&!reduced()){
+   video=document.createElement('video')
+   video.muted=true
+   video.playsInline=true
+   video.loop=true
+   video.preload='auto'
+   video.onerror=fallbackFrames
+   video.src='assets/rotation.mp4'
+   video.load()
+  }
   if(loading)return
   loading=true
-  for(let k=0;k<4;k++){
-   for(const [list,ext] of [[still,'png'],[sheet,'webp']]){
-    const img=new Image()
-    img.onload=()=>{list[k]=img}
-    img.src='assets/spin'+k+'.'+ext
-   }
-  }
+  loadImages(still,'png')
   if(ac)['transition','complete'].forEach(async(name,i)=>{
    try{
     const res=await fetch('assets/woodblock_gacha_'+name+'.wav')
@@ -74,6 +90,13 @@ const roulette=(()=>{
   canvas.setAttribute('aria-label','Shuffling')
   const ctx=canvas.getContext('2d')
   ctx.scale(2,2)
+  let watchdog
+  const stopVideo=()=>{clearTimeout(watchdog);video?.pause()}
+  if(video&&!reduced()){
+   video.play().catch(()=>{if(!signal.aborted)fallbackFrames()})
+   watchdog=setTimeout(()=>{if(video.paused||video.readyState<2)fallbackFrames()},1200)
+  }
+  signal.addEventListener('abort',stopVideo,{once:true})
   const quiet=reduced(),started=performance.now(),voices=new Set()
   const elapsed=()=>(performance.now()-started)/1000
   let frame,card,queue,n=0,pose=0,since=0,previous,settled=false
@@ -103,6 +126,7 @@ const roulette=(()=>{
     }
     if(!queue.length){
      settled=true
+     stopVideo()
      const image=still[pose]
      if(!image)return result(card)
      const word=card?.idiom.hanja??designs[attitudes.indexOf(types[pose])][3]
@@ -122,13 +146,16 @@ const roulette=(()=>{
    }
    if(changed)hit(0,(queue?.[0][0]??crossing(n+1))-t)
    const k=quiet?0:pose
-   const img=(!quiet&&sheet[k])||still[k]||still.find(Boolean)
-   const j=img===sheet[k]?Math.min(71,Math.floor((t-since)*24)+Math.min(23,Math.floor(since*3))):0
-   if(img&&(img!==previous?.img||j!==previous.j)){
+   // A single decoder keeps four 960px tiles in phase even on rapid cuts.
+   const hd=!quiet&&video&&!video.paused&&video.readyState>=2
+   const img=hd?video:(!quiet&&sheet[k])||still[k]||still.find(Boolean)
+   const j=hd?Math.floor(video.currentTime*24):img===sheet[k]?Math.min(71,Math.floor((t-since)*24)+Math.min(23,Math.floor(since*3))):0
+   if(img&&(img!==previous?.img||j!==previous.j||k!==previous.k)){
     ctx.clearRect(0,0,804,1200)
     const s=img===sheet[k]?384:1080
-    ctx.drawImage(img,(j%8)*s,Math.floor(j/8)*s,s,s,0,198,804,804)
-    previous={img,j}
+    if(hd)ctx.drawImage(img,(k%2)*960,Math.floor(k/2)*960,960,960,0,198,804,804)
+    else ctx.drawImage(img,(j%8)*s,Math.floor(j/8)*s,s,s,0,198,804,804)
+    previous={img,j,k}
    }
    frame=requestAnimationFrame(tick)
   }

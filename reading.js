@@ -37,6 +37,12 @@ function sampleCard(i){
  return {attitude_type:attitudes[i],
   idiom:{headline:mottos[i],hanja,reading,meaning,reason:examples[i][0]},
   reading:{
+   preface:[
+    ['내 속도를 믿어도 좋은 해','사주의 갑목은 곧게 자라는 나무에 빗대곤 해요. MBTI가 INFP라면 그 길이 내 마음에 맞는지도 중요하겠죠. 올해 사주에 어떤 흐름이 보이는지, 그 안에서 내 방식대로 뭘 시작해 보면 좋을지 들려드릴게요.'],
+    ['내 시간을 지키는 다정함','사주에서 정화는 곁을 밝히는 등불에 비유해요. MBTI가 ISFJ라면 가까운 사람의 필요를 먼저 알아차릴 때가 있을 거예요. 올해의 흐름을 사주로 읽고, 나를 챙기면서도 다정할 수 있는 방법을 함께 찾아볼게요.'],
+    ['생각을 세상에 꺼내는 한 걸음','사주의 임수는 넓게 흐르는 물에 빗대요. MBTI가 ENTP라면 한 가지 생각이 여러 가능성으로 번지는 순간이 즐거울 수 있어요. 올해 사주의 흐름을 따라 어떤 생각부터 직접 펼쳐 보면 좋을지 이야기해 볼게요.'],
+    ['내가 잘한 일을 알아보는 해','사주에서 병화는 주위를 환하게 비추는 햇빛에 비유해요. MBTI가 ENFJ라면 다 같이 잘해낸 순간이 특히 기쁠 수 있죠. 올해의 흐름을 사주로 읽고, 그 안에서 내 몫도 빛낼 수 있는 새로운 시도를 소개할게요.']
+   ].map(([headline,body])=>({headline,body}))[i],
    headline:['그래서요? 제 속도로 갈 건데요.','올해는 사양 좀 하겠습니다.','망하면 어때요. 일단 갑시다.','겸손은 작년에 충분히 했어요.'][i],
    yearly_flow,music:{headline:songs[i],title,artist,reason:examples[i][1]},
    domains:Object.fromEntries(areas.map(([,observation,suggestion],j)=>[fields[j],{headline:headlines[j],observation,suggestion}]))
@@ -52,6 +58,8 @@ function result(card,hero){
  const {idiom,reading}=card??sampleCard(i)
  if(hero){
    // Keep about 72px between the bottom caption and the opening title.
+   // Align the top of each sculpture 60px below the viewport edge.
+   hero.style.marginTop=(60-[174,131,154,146][i])+'px'
    const baseline=[832,890,718,808][i]
    hero.style.marginBottom=((baseline+50)/2+72-600)+'px'
    panel.append(hero)
@@ -69,6 +77,7 @@ function result(card,hero){
    if(quote)add('blockquote','',quote,null,row)
    for(const text of paragraphs)add('p','',text,null,row)
  }
+ if(reading.preface)section('preface',reading.preface.headline,[reading.preface.body])
  section('opening',reading.headline,[reading.yearly_flow])
  section('motto',idiom.headline,[idiom.hanja+' · '+idiom.reading+' · '+idiom.meaning,idiom.reason])
  const song=reading.music
