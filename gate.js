@@ -12,48 +12,26 @@
  trade:null}})()
 ;(()=>{
  const api='https://happy-new-year-2027-api.happy-new-year-2027.workers.dev'
- const gate=document.querySelector('#gate')
- const field=gate.querySelector('input')
- const button=gate.querySelector('button')
- const message=gate.querySelector('output')
- let password
  async function post(path,data){
    const response=await fetch(api+path,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-     headers:{'X-Card':'2027',Authorization:'Bearer '+password,'Content-Type':'application/json'},
+     headers:{'X-Card':'2027','Content-Type':'application/json'},
      body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/generate'?180000:120000)})
    if(!response.ok)throw Error(String(response.status))
    return response.json()
  }
- gate.onsubmit=async e=>{
-   e.preventDefault()
-   if(button.disabled)return
-   roulette.unlock()
-   button.disabled=true
-   message.textContent=''
-   password=field.value.trim()
+ document.querySelector('#gate')?.remove()
+ window.cardService.sendNote=note=>post('/notes',note)
+ window.cardService.generate=async(profile,file)=>{
+   let request=profile
    try{
-     const status=await post('/auth',{})
-     if(status.used)throw Error('409')
-     field.value=''
-     gate.remove()
-     window.cardService.sendNote=note=>post('/notes',note)
-     window.cardService.generate=async(profile,file)=>{
-       let request=profile
-       try{
-         if(file){
-           const {prepareReport}=await import('./preview.mjs?v=42')
-           request={...profile,...await prepareReport(file)}
-         }
-         return await post('/generate',request)
-       }finally{request=null}
+     if(file){
+       const {prepareReport}=await import('./preview.mjs?v=42')
+       request={...profile,...await prepareReport(file)}
      }
-     const app=document.createElement('script')
-     app.src='demo.js?v=82'
-     document.body.append(app)
-   }catch(error){
-     password=null
-     message.textContent=error.message==='403'?'Incorrect password.':error.message==='409'?'Test already used.':'Unable to connect. Try again.'
-     button.disabled=false
-   }
+     return await post('/generate',request)
+   }finally{request=null}
  }
+ const app=document.createElement('script')
+ app.src='demo.js?v=87'
+ document.body.append(app)
 })()
