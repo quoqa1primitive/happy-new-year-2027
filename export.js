@@ -18,83 +18,63 @@ function storyFile(hero){
  return new File([Uint8Array.from(data,c=>c.charCodeAt(0))],'2027-story.png',{type:'image/png'})
 }
 
-// One JPEG per page keeps the locally rendered Korean and Hanja fonts intact.
-function readingPdf(hero,article){
- const page=document.createElement('canvas')
- page.width=1240
- page.height=1754
- const ctx=page.getContext('2d'),pages=[]
- let y
- function start(){
-  ctx.fillStyle='#c60102'
-  ctx.fillRect(0,0,page.width,page.height)
-  ctx.fillStyle='#ffedac'
-  y=110
+// Reuse the rendered line breaks, without including the footer or scroll position.
+async function readingImage(hero,article){
+ await document.fonts.ready
+ const width=402
+ const top=hero?hero.offsetHeight+parseFloat(hero.style.marginTop)+parseFloat(hero.style.marginBottom):56
+ const height=Math.ceil(top+article.offsetHeight+64)
+ // Leave headroom on mobile browsers with a limited canvas area.
+ for(const scale of [Math.min(1080/width,15000/height,Math.sqrt(14000000/(width*height))),Math.min(1.5,8000/height)]){
+   const page=document.createElement('canvas')
+   page.width=Math.floor(width*scale)
+   page.height=Math.ceil(height*scale)
+   try{
+     const ctx=page.getContext('2d')
+     ctx.scale(page.width/width,page.height/height)
+     ctx.fillStyle='#c60102'
+     ctx.fillRect(0,0,width,height)
+     if(hero)ctx.drawImage(hero,0,parseFloat(hero.style.marginTop),width,600)
+     ctx.fillStyle='#f6edae'
+     const bounds=article.getBoundingClientRect()
+     const fit=bounds.width/article.offsetWidth
+     const range=document.createRange()
+     for(const el of article.querySelectorAll('h2,p,blockquote')){
+       const node=el.firstChild
+       if(!node?.length)continue
+       const style=getComputedStyle(el)
+       const size=parseFloat(style.fontSize),step=parseFloat(style.lineHeight)
+       ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+       const rect=el.getBoundingClientRect()
+       let y=top+(rect.top-bounds.top)/fit+(step-size)/2+size*.85
+       const x=(width-article.offsetWidth)/2+(rect.left-bounds.left)/fit
+       let start=0,center=null
+       function draw(end){
+         ctx.fillText(node.data.slice(start,end).trim(),x,y,rect.width/fit)
+         y+=step
+         start=end
+       }
+       for(let i=0;i<node.length;i++){
+         if(/\s/.test(node.data[i]))continue
+         range.setStart(node,i)
+         range.setEnd(node,i+1)
+         const box=range.getBoundingClientRect()
+         const mid=(box.top+box.bottom)/2
+         if(center===null||mid-center>step*fit*.6){
+           if(center!==null)draw(i)
+           center=mid
+         }
+       }
+       draw(node.length)
+     }
+     const blob=await new Promise(resolve=>page.toBlob(resolve,'image/png'))
+     if(blob)return blob
+   }finally{page.width=page.height=0}
  }
- function save(){
-  const data=atob(page.toDataURL('image/jpeg',.94).split(',')[1])
-  pages.push(Uint8Array.from(data,c=>c.charCodeAt(0)))
- }
- start()
- if(hero){ctx.drawImage(hero,320,0,600,896);y=930}
- for(const row of article.children){
-  const lines=[]
-  for(const el of row.children.length?row.children:[row]){
-   const title=el.tagName==='H2'
-   const font=(title?'600 44px':'400 33px')+' ReadingHan,Orbitron,Pretendard,sans-serif'
-   ctx.font=font
-   let line=''
-   function flush(){lines.push({line,font,h:title?72:52});line=''}
-   for(const word of el.textContent.split(/(\s+)/u)){
-    if(word.includes('\n')){flush();continue}
-    if(ctx.measureText(line+word).width>1040&&line)flush()
-    if(!line&&!word.trim())continue
-    for(const c of word){
-     if(ctx.measureText(line+c).width>1040)flush()
-     line+=c
-    }
-   }
-   if(line)flush()
-   if(lines.length)lines.at(-1).h+=14
-  }
-  const height=lines.reduce((sum,l)=>sum+l.h,0)
-  if(y+height>1690&&y>110){save();start()}
-  for(const item of lines){
-   if(y>1650){save();start()}
-   ctx.font=item.font
-   ctx.fillText(item.line,100,y)
-   y+=item.h
-  }
-  y+=65
- }
- save()
- const parts=[],offsets=[0]
- let length=0
- function put(data){parts.push(data);length+=data.length}
- function object(id,body,bytes){
-  offsets[id]=length
-  put(id+' 0 obj\n'+body)
-  if(bytes){put('\nstream\n');put(bytes);put('\nendstream')}
-  put('\nendobj\n')
- }
- put('%PDF-1.4\n')
- object(1,'<< /Type /Catalog /Pages 2 0 R >>')
- object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>')
- pages.forEach((bytes,i)=>{
-  const id=3+i*3
-  object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /I '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>')
-  object(id+1,'<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>',bytes)
-  const ops='q 595 0 0 842 0 0 cm /I Do Q'
-  object(id+2,'<< /Length '+ops.length+' >>',ops)
- })
- const xref=length
- put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
- for(const offset of offsets.slice(1))put(String(offset).padStart(10,'0')+' 00000 n \n')
- put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF')
- return new Blob(parts,{type:'application/pdf'})
+ throw Error('Image export failed')
 }
 
-const footerLabels=['PDF로 저장','인스타 스토리로 공유','유택과 사주 교환','유택에게 따뜻한 한마디']
+const footerLabels=['이미지 저장하기','인스타 스토리로 공유','유택과 사주 교환','유택에게 따뜻한 한마디']
 function storyGuide(hero,song){
  const dialog=add('dialog','story-guide','',null,document.body)
  dialog.setAttribute('aria-label','인스타그램 스토리 공유')
@@ -155,12 +135,19 @@ function storyGuide(hero,song){
 
 function readingFooter(card,hero,details,song){
  const footer=add('footer','trade','')
- const [pdf,story,exchange,note]=footerLabels.map(label=>add('button','',label,null,footer))
+ const [save,story,exchange,note]=footerLabels.map(label=>add('button','',label,null,footer))
  const status=add('div','footer-status','',null,footer)
  status.setAttribute('role','status')
  const reply=add('div','','',null,footer)
  add('small','','© 2027 Yutaek Song',null,footer)
- pdf.onclick=()=>downloadCard(readingPdf(hero,details),'2027-saju.pdf')
+ save.onclick=async()=>{
+   if(save.getAttribute('aria-busy')==='true')return
+   save.setAttribute('aria-busy','true')
+   status.textContent=''
+   try{downloadCard(await readingImage(hero,details),'2027-saju.png')}
+   catch{status.textContent='이미지를 저장하지 못했어요. 다시 시도해 주세요.'}
+   finally{save.removeAttribute('aria-busy')}
+ }
  story.disabled=!hero
  story.onclick=()=>storyGuide(hero,song)
  exchange.disabled=!card||!service?.trade
