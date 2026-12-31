@@ -46,14 +46,6 @@ function startMock(){
  begin()
  const selected=index
  const card=sampleCard(selected)
- const observer=new MutationObserver(()=>{
-  if(!panel.querySelector('.reading'))return
-  observer.disconnect()
-  const replay=add('button','link','Replay',null,panel.querySelector('.trade'))
-  replay.style.cssText='display:block;margin:22px auto 0;border:0'
-  replay.onclick=()=>{index=(index+1)%4;startMock()}
- })
- observer.observe(panel,{childList:true})
  roulette.run(new Promise(resolve=>setTimeout(()=>resolve(card),6000)))
 }
 for(let k=0;k<4;k++){const img=new Image();img.src='assets/spin'+k+'.png'}

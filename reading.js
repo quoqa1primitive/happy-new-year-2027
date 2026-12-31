@@ -87,12 +87,7 @@ function result(card,hero,offset){
    section('domain',entry.headline,[entry.observation,entry.suggestion],entry.quote)
  }
  if(reading.blessing)add('p','blessing',reading.blessing,null,details)
- const trade=add('section','trade','')
- add('h2','','Show me yours,\nI’ll show you mine.',null,trade)
- add('p','','서로의 2027년을 살짝 들여다볼까요?',null,trade)
- const exchange=add('button','','Trade readings with Yutaek ↗',null,trade)
- exchange.disabled=!card||!service?.trade
- if(!exchange.disabled)exchange.onclick=()=>service.trade(card,trade)
+ const trade=readingFooter(card,hero,details)
  if(!offset)return
  // Match the spinning canvas center before the first reveal frame.
  const distance=panel.clientHeight/2-300+offset.dy-parseFloat(hero.style.marginTop)

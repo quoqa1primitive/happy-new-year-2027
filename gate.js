@@ -35,6 +35,7 @@
      if(status.used)throw Error('409')
      field.value=''
      gate.remove()
+     window.cardService.sendNote=note=>post('/notes',note)
      window.cardService.generate=async(profile,file)=>{
        let request=profile
        try{

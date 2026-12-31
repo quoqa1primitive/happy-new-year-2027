@@ -188,3 +188,14 @@ main.result::-webkit-scrollbar{display:none}
  filter:url(#key);
 }
 .result .roulette{position:relative;top:auto;margin:0 auto;pointer-events:none}
+.trade>button{display:block;width:100%;margin:10px auto}
+.trade>small{margin-top:34px;font-size:11px;opacity:.75}
+.footer-status,.note-dialog p{font:14px/1.5 Pretendard;word-break:keep-all}
+.note-dialog{width:min(90vw,360px);background:#c60102;color:inherit;border:1px solid;border-radius:20px;padding:22px;font:16px/1.5 Pretendard}
+.note-dialog::backdrop{background:#59000099;backdrop-filter:blur(10px)}
+.note-dialog h2{font-size:20px;margin:0 0 18px}
+.note-dialog :is(input,textarea){display:block;width:100%;font:inherit;background:transparent;color:inherit;border:1px solid;border-radius:10px;padding:10px;margin:5px 0 14px;user-select:text;-webkit-user-select:text}
+.note-dialog textarea{height:112px}
+.note-dialog button{position:relative;width:50%;min-height:44px}
+.note-dialog button:after{inset:0}
+.note-dialog button:disabled{opacity:.5}
