@@ -400,9 +400,9 @@ function report(){
  values.length=7
  const signal=session.signal
  reportFile=null
- add('h1','','Got a saju reading?')
+ add('h1','','Have a Saju report?\nAdd it for a deeper insights.').style.whiteSpace='pre'
  const group=add('div','report','')
- const hint=add('p','hint',service?'전에 받아둔 사주 풀이가 있다면\n그때 들었던 이야기까지 이어서 풀어볼게요.':'',196,group)
+ const hint=add('p','hint','',216,group)
  const file=add('input','','',null,group)
  file.type='file';file.hidden=true
  file.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt'
@@ -594,7 +594,7 @@ let’s find out.
 
 Turn up the Sound
 for the full experience.`)
- intro.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>')
+ intro.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>')
  const enter=add('button','center ready enter','let me in',537)
  const signal=session.signal
  let entering=false
