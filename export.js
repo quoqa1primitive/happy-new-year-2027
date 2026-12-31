@@ -95,7 +95,65 @@ function readingPdf(hero,article){
 }
 
 const footerLabels=['PDF로 저장','인스타 스토리로 공유','유택과 사주 교환','유택에게 따뜻한 한마디']
-function readingFooter(card,hero,details){
+function storyGuide(hero,song){
+ const dialog=add('dialog','story-guide','',null,document.body)
+ dialog.setAttribute('aria-label','인스타그램 스토리 공유')
+ const content=add('div','','',null,dialog)
+ const copies=[]
+ function line(title,value,label){
+   add('h2','',title,null,content).lang='en'
+   const row=add('div','story-value','',null,content)
+   const text=add('span','',value,null,row)
+   const copy=add('button','link','복사',null,row)
+   copy.setAttribute('aria-label',label+' 복사')
+   copies.push(copy)
+   copy.onclick=async()=>{
+     try{
+       await navigator.clipboard.writeText(value)
+       for(const button of copies)button.textContent='복사'
+       copy.textContent='복사됨'
+       feedback.textContent=label+' 복사 완료'
+     }catch{
+       const range=document.createRange()
+       range.selectNodeContents(text)
+       const selection=window.getSelection()
+       selection.removeAllRanges()
+       selection.addRange(range)
+       feedback.textContent='텍스트를 길게 눌러 복사해 주세요.'
+     }
+   }
+ }
+ line("Don’t forget to tag me.",'@tiktaek_','계정')
+ line('Your soundtrack.',song.title+' — '+song.artist,'추천곡')
+ add('p','','스토리에서 @tiktaek_을 언급하고 음악 스티커로 추천곡을 찾아보세요. 마지막으로 복사한 항목만 붙여넣을 수 있어요.',null,content)
+ const feedback=add('div','story-feedback','',null,content)
+ feedback.setAttribute('role','status')
+ const actions=add('div','story-actions','',null,content)
+ add('button','link','취소',null,actions).onclick=()=>dialog.close()
+ const file=storyFile(hero)
+ const share=!!navigator.share&&navigator.canShare?.({files:[file]})
+ const proceed=add('button','link',share?'Share to Instagram ↗':'스토리 이미지 저장',null,actions)
+ proceed.onclick=async()=>{
+   if(share){
+     try{
+       proceed.disabled=true
+       await navigator.share({files:[file]})
+       dialog.close()
+       return
+     }catch(error){
+       proceed.disabled=false
+       if(error.name==='AbortError')return
+     }
+   }
+   downloadCard(file,file.name)
+   dialog.close()
+ }
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+ dialog.onclose=()=>dialog.remove()
+ dialog.showModal()
+}
+
+function readingFooter(card,hero,details,song){
  const footer=add('footer','trade','')
  const [pdf,story,exchange,note]=footerLabels.map(label=>add('button','',label,null,footer))
  const status=add('div','footer-status','',null,footer)
@@ -104,17 +162,7 @@ function readingFooter(card,hero,details){
  add('small','','© 2027 Yutaek Song',null,footer)
  pdf.onclick=()=>downloadCard(readingPdf(hero,details),'2027-saju.pdf')
  story.disabled=!hero
- story.onclick=async()=>{
-   status.textContent=''
-   const file=storyFile(hero)
-   try{
-     if(navigator.share&&navigator.canShare?.({files:[file]})){
-       await navigator.share({files:[file]})
-       return
-     }
-   }catch(error){if(error.name==='AbortError')return}
-   downloadCard(file,file.name)
- }
+ story.onclick=()=>storyGuide(hero,song)
  exchange.disabled=!card||!service?.trade
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
  note.onclick=()=>{

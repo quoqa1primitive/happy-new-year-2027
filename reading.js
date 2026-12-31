@@ -87,7 +87,7 @@ function result(card,hero,offset){
    section('domain',entry.headline,[entry.observation,entry.suggestion],entry.quote)
  }
  if(reading.blessing)add('p','blessing',reading.blessing,null,details)
- const trade=readingFooter(card,hero,details)
+ const trade=readingFooter(card,hero,details,song)
  if(!offset)return
  // Match the spinning canvas center before the first reveal frame.
  const distance=panel.clientHeight/2-300+offset.dy-parseFloat(hero.style.marginTop)
