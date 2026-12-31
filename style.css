@@ -278,3 +278,6 @@ main.result::-webkit-scrollbar{display:none}
 .reading:lang(en){word-break:normal;line-height:1.6}
 .reading:lang(en) h2{font-family:ReadingHan,Orbitron,Pretendard,sans-serif}
 .reading .language-switch{margin-bottom:28px}
+
+.privacy.note-dialog .notice.note-complete{padding-block:24px;text-align:center}
+.privacy .note-complete h2{margin:0;font:400 calc(20px * var(--fit,1))/1.4 Orbitron,sans-serif}

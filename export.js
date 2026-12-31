@@ -115,7 +115,7 @@ function storyGuide(hero,song){
  const actions=add('div','story-actions','',null,content)
  const file=storyFile(hero)
  const share=!!navigator.share&&navigator.canShare?.({files:[file]})
- const proceed=add('button','send-pebble',share?'Share to Instagram ↗':'Save Story Image',null,actions)
+ const proceed=add('button','send-pebble',share?'Share to Instagram':'Save Story Image',null,actions)
  proceed.onclick=async()=>{
    if(share){
      try{
@@ -204,14 +204,23 @@ function readingFooter(card,hero,details,song){
      dialog.setAttribute('aria-busy','true')
      try{
        await service.sendNote({id,name:name.value.trim(),message:message.value.trim()})
-       dialog.removeAttribute('aria-busy')
-       dismiss()
-       status.textContent='Message sent.'
      }catch{
        dialog.removeAttribute('aria-busy')
        hint.textContent='Could not confirm delivery. Please try again.'
        send.disabled=name.disabled=message.disabled=false
+       return
      }
+     if(!dialog.open)return
+     content.replaceChildren()
+     content.classList.add('note-complete')
+     dialog.setAttribute('aria-label','Message sent!')
+     const confirmation=add('h2','','Message sent!',null,content)
+     dialog.focus({preventScroll:true})
+     if(!reduced())confirmation.animate([{opacity:0},{opacity:1}],{duration:150})
+     setTimeout(()=>{
+       dialog.removeAttribute('aria-busy')
+       if(dialog.open)dismiss()
+     },1000)
    }
  })
  return footer
