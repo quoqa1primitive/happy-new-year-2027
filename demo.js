@@ -126,7 +126,11 @@ function languageSwitch(parent,renderLanguage){
    const button=add('button','',label,null,group)
    button.type='button'
    button.setAttribute('aria-label',index?'English':'한국어')
-   button.onclick=()=>select(index)
+   button.onclick=()=>{
+     if(button.getAttribute('aria-pressed')==='true')return
+     if(typeof pebbleAudio!=='undefined')pebbleAudio.click?.()
+     select(index)
+   }
    return button
  })
  function select(index){
@@ -349,7 +353,10 @@ function wheel(track,i,edit,signal,entering){
  function cancel(){
    clearPress()
    clearTimeout(timer);cancelAnimationFrame(raf)
-   if(ready)for(const row of rows.values())row.getAnimations().forEach(a=>a.cancel())
+   if(ready){
+     if(!ready.iceAnimation||ready.iceAnimation.playState==='finished')pebbleAudio.crack?.()
+     for(const row of rows.values())row.getAnimations().forEach(a=>a.cancel())
+   }
    ready?.remove();ready=null
  }
  function form(){
@@ -361,7 +368,7 @@ function wheel(track,i,edit,signal,entering){
    ready.style.setProperty('--gradient',(gradients[i]??143.74)+'deg')
    paint()
    if(edit||reduced())return
-   solidify(ready)
+   ready.iceAnimation=solidify(ready)
    // Wait for the background only. The label stays at its final size and opacity.
    ready.freeze=Promise.all(ready.getAnimations({subtree:true})
      .filter(a=>a.animationName==='solidify').map(a=>a.finished))
@@ -387,6 +394,7 @@ function wheel(track,i,edit,signal,entering){
  function tap(j){
    if(locked)return
    if(j!==Math.round(position)||Math.abs(position-j)>.01)return settle(j,245)
+   pebbleAudio.click?.()
    dialProbe?.pulse('tap')
    if(!ready)form()
    choose(i,list[mod(j)],ready?.freeze)
@@ -428,6 +436,8 @@ function wheel(track,i,edit,signal,entering){
    clearPress()
    const d=drag;drag=null
    if(!d.moved&&e.type==='pointerup'&&d.row!=null)return tap(Number(d.row))
+   // A tap in a gap or a cancelled touch does not move a frozen roll.
+   if(!d.moved&&ready)return
    const velocity=e.type==='pointercancel'||e.timeStamp-d.time>85?0:Math.max(-4,Math.min(4,d.v))
    const destination=Math.round(position+velocity*170/66.5)
    settle(destination,Math.min(900,220+Math.abs(destination-position)*85))
@@ -553,7 +563,7 @@ function report(){
  file.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt'
  const pick=add('button','center ready pick upload','Choose a file',343.5,group)
  freezeButton(pick)
- pick.onclick=()=>{if(!locked)file.click()}
+ pick.onclick=()=>{if(!locked){pebbleAudio.click?.();file.click()}}
  file.onchange=async()=>{
    const chosen=file.files[0];file.value=''
    if(locked||!chosen)return
@@ -757,6 +767,7 @@ for the full experience.`)
    for(const a of enter.getAnimations({subtree:true}))if(a.animationName==='solidify')a.pause()
    pebbleAudio.stop()
    roulette.unlock()
+   pebbleAudio.click?.()
    motionPermission??=requestMotionOnEntry()
    await motionPermission
    if(signal.aborted)return

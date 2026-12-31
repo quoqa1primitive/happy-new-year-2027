@@ -145,6 +145,7 @@ const tape=(()=>{
    observer.disconnect()
    cancelAnimationFrame(raf);raf=0
    session.abort()
+   pebbleAudio.click?.()
    panel.inert=true
    scene=null
    let cursor=frames.length-1

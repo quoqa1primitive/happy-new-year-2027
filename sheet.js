@@ -126,7 +126,11 @@ function languageSwitch(parent,renderLanguage){
    const button=add('button','',label,null,group)
    button.type='button'
    button.setAttribute('aria-label',index?'English':'한국어')
-   button.onclick=()=>select(index)
+   button.onclick=()=>{
+     if(button.getAttribute('aria-pressed')==='true')return
+     if(typeof pebbleAudio!=='undefined')pebbleAudio.click?.()
+     select(index)
+   }
    return button
  })
  function select(index){

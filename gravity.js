@@ -2,6 +2,7 @@
 const pebbleAudio=(()=>{
  let ac,output,ice,iceReady,freezing,previous=-1
  const samples=[],recent=[]
+ let cracking,clicking
  const voices=new Set()
  function prepare(context){
    if(!context||ac)return
@@ -14,6 +15,8 @@ const pebbleAudio=(()=>{
      const res=await fetch('assets/'+name+'.wav')
      return ac.decodeAudioData(await res.arrayBuffer())
    }
+   load('pebble_ice_break').then(b=>cracking=b).catch(()=>{})
+   load('pebble_button_click').then(b=>clicking=b).catch(()=>{})
    iceReady=load('ice_freeze_soft_high_spatial').then(b=>ice=b).catch(()=>{})
    const names=['pebble_fall','pebble_collision_01','pebble_collision_02']
    names.forEach((name,i)=>load(name+'_spatial').then(b=>samples[i]=b).catch(()=>{}))
@@ -76,7 +79,12 @@ const pebbleAudio=(()=>{
    recent.length=0
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
- return {prepare,freeze,impact,stop,get ready(){return iceReady}}
+ function cue(buffer,gain){
+   if(!buffer||document.hidden)return
+   if(ac.state!=='running')ac.resume().catch(()=>{})
+   play(buffer,gain,ac.currentTime,0)
+ }
+ return {prepare,freeze,impact,stop,click:()=>cue(clicking,.42),crack:()=>cue(cracking,.32),get ready(){return iceReady}}
 })()
 
 // Matter reports new contacts before resolving them. Ignore resting contacts.

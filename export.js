@@ -133,6 +133,7 @@ function storyGuide(hero,song){
    if(dialog.open&&dialog.classList.contains('open'))actionIce(proceed,true)
  })
  proceed.onclick=async()=>{
+   pebbleAudio.click?.()
    if(share){
      try{
        proceed.disabled=true
@@ -192,6 +193,7 @@ function readingFooter(card,hero,details,song){
  add('small','','© 2027 Yutaek Song',null,footer)
  save.onclick=async()=>{
    if(save.getAttribute('aria-busy')==='true')return
+   pebbleAudio.click?.()
    const choices=panel.querySelectorAll('.language-switch button')
    choices.forEach(b=>b.disabled=true)
    save.setAttribute('aria-busy','true')
@@ -201,11 +203,12 @@ function readingFooter(card,hero,details,song){
    finally{choices.forEach(b=>b.disabled=false);save.removeAttribute('aria-busy')}
  }
  story.disabled=!hero
- story.onclick=()=>storyGuide(hero,song)
+ story.onclick=()=>{pebbleAudio.click?.();storyGuide(hero,song)}
  exchange.disabled=!card||!service?.trade
  freezeFooterOnView(grid)
- if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
+ if(!exchange.disabled)exchange.onclick=()=>{pebbleAudio.click?.();service.trade(card,reply)}
  note.onclick=()=>openSheet('note-dialog',(dialog,content,dismiss)=>{
+   pebbleAudio.click?.()
    status.textContent=''
    dialog.setAttribute('aria-label',footerLabels[3])
    const title=add('h2','','',null,content)
@@ -235,6 +238,7 @@ function readingFooter(card,hero,details,song){
    form.onsubmit=async event=>{
      event.preventDefault()
      if(send.disabled)return
+     pebbleAudio.click?.()
      id??=crypto.randomUUID()
      send.disabled=name.disabled=message.disabled=true
      dialog.setAttribute('aria-busy','true')
