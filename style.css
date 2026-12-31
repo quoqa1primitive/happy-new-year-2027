@@ -225,6 +225,8 @@ main.result::-webkit-scrollbar{display:none}
  appearance:none;-webkit-appearance:none;color:inherit;caret-color:currentColor;
  font:16px/1.55 Pretendard;user-select:text;-webkit-user-select:text;resize:none
 }
+.note-dialog :is(input,textarea):focus{outline:none}
+.note-dialog label:focus-within{font-weight:600}
 .note-dialog textarea{height:104px}
 .story-actions{margin-top:16px}
 .note-dialog .send-pebble{
