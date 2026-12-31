@@ -167,6 +167,7 @@ main.result::-webkit-scrollbar{display:none}
 .sheep{display:block;margin:80px auto 36px;filter:url(#key)}
 .reading{margin:0 14px;word-break:keep-all;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
 .reading :is(h2,p,blockquote){margin:0}
+.reading .section-label{font:600 13px/18px Pretendard,sans-serif;opacity:.5;margin-bottom:6px}
 .reading h2{font:600 18px/1.32 Pretendard,sans-serif;margin-bottom:8px}
 .reading-body>section+section,.reading-body>.blessing{margin-top:62px}
 .reading :is(p,blockquote)+p{margin-top:10px}

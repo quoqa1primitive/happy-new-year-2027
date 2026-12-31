@@ -43,6 +43,7 @@ async function readingImage(hero,article){
        const node=el.firstChild
        if(!node?.length)continue
        const style=getComputedStyle(el)
+       ctx.globalAlpha=Number(style.opacity)
        const size=parseFloat(style.fontSize),step=parseFloat(style.lineHeight)
        ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
        const rect=el.getBoundingClientRect()

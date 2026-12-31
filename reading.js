@@ -28,6 +28,17 @@ const examples=[
 ]
 const attitudes=['SO_WHAT','HOW_DARE_YOU','FUCK_IT_LETS_GO','LOOK_AT_ME']
 const fields=['assets','career','acquaintances','family','romance','health_appearance','self_understanding','taste','changing_world']
+const sectionLabels={
+ preface:'사주와 MBTI로 들여다본 당신',
+ opening:'2027년, 당신에게 필요한 태도',
+ motto:'올해 마음에 새길 네 글자',
+ music:'올해의 당신에게 어울리는 한 곡'
+}
+const domainNames={
+ assets:'자산 관리',career:'업무·커리어',acquaintances:'지인 관계',
+ family:'가족 관계',romance:'결혼·연애',health_appearance:'건강·외모 관리',
+ self_understanding:'자기 성향 이해',taste:'자기 취향 이해',changing_world:'세상의 변화 이해'
+}
 // Editorial samples for the offline preview only. Real cards supply all headlines.
 function sampleCard(i){
  const [, , ,hanja,reading,meaning,,yearly_flow,title,artist]=designs[i]
@@ -81,8 +92,10 @@ function result(card,hero,offset){
  }
  const details=add('article','reading','')
  const body=add('div','reading-body','',null,details)
- function section(cls,title,paragraphs,quote){
+ function section(cls,title,paragraphs,quote,key){
    const row=add('section',cls,'',null,body)
+   const heading=key?domainNames[key]+'에서 하나만 새로 시도해 본다면':sectionLabels[cls]
+   add('p','section-label',heading,null,row)
    if(title)add('h2','',title,null,row)
    if(cls==='preface'&&pillars&&mbti){
      const chart=pillars.map((v,j)=>{
@@ -112,7 +125,7 @@ function result(card,hero,offset){
    section('music',reading.music.headline,[title+' — '+artist,reading.music.reason])
    for(const key of fields){
      const entry=reading.domains[key]
-     section('domain',entry.headline,[entry.observation,entry.suggestion],source.reading.domains[key].quote)
+     section('domain',entry.headline,[entry.observation,entry.suggestion],source.reading.domains[key].quote,key)
    }
    if(reading.blessing)add('p','blessing',reading.blessing,null,body)
    if(hero&&hero.lang!==lang)hero.setLanguage?.(lang)
