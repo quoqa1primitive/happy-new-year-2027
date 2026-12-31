@@ -243,3 +243,5 @@ main.result::-webkit-scrollbar{display:none}
 .copy-icon .check,.copy-icon.copied g{display:none}
 .copy-icon.copied .check{display:block}
 .reading .preface .profile-line+.profile-line{margin-top:2px}
+
+.sound-hint{display:flex;align-items:center;gap:7px;font:400 13px/20px Orbitron,sans-serif}
