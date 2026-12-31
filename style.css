@@ -24,7 +24,7 @@ button.link:enabled:active{
 .intro ~ .privacy-link,.skip,.report .upload:last-child{opacity:.7}
 .skip{top:575px}
 .gender{top:519px}
-.stone,.ready:before{
+.stone,.ready:before,.footer-pebble{
  border-radius:16px;background:linear-gradient(var(--gradient,143.74deg),#ffffff14 13.65%,#f6edae52 74.213%);
  box-shadow:inset 0 0 8px #66000040,inset 0 -2px 8px #ffe4b54d,inset 0 2px 8px #ffffff73;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)
@@ -109,6 +109,9 @@ main.result::-webkit-scrollbar{display:none}
 }
 .privacy.dragging+.veil .fog{transition:none}
 .reflection{filter:blur(var(--radius))}
+.reflection.result{opacity:.4}
+.note-dialog .notice{max-height:var(--available,100%);margin-block:auto}
+.note-dialog:focus-within{height:var(--available,100dvh);top:var(--keyboard-top,0px);bottom:auto}
 .fog:nth-child(1){--start:6dvh}
 .fog:nth-child(2){--start:16dvh}
 .fog:nth-child(3){--start:30dvh}
@@ -188,31 +191,26 @@ main.result::-webkit-scrollbar{display:none}
  filter:url(#key);
 }
 .result .roulette{position:relative;top:auto;margin:0 auto;pointer-events:none}
-.trade>button{display:block;width:100%;margin:10px auto}
+.footer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.trade .footer-pebble{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:12px 6px;border:0;white-space:normal;transition:transform .16s ease-out}
+.footer-pebble:enabled:active{transform:scale(.96)}
+.footer-pebble span:lang(en){font:400 16px/1.28 Orbitron;text-wrap:balance;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.footer-pebble span:lang(ko){font:400 13px/1.3 Pretendard;opacity:.8;word-break:keep-all}
+.trade .footer-pebble:disabled:before{position:absolute;right:9px;top:8px;transform:scale(.73);margin:0}
+.footer-status:not(:empty){margin-top:16px}
 .trade>small{margin-top:34px;font-size:11px;opacity:.75}
-.footer-status,.note-dialog p{font:14px/1.5 Pretendard;word-break:keep-all}
-.note-dialog{width:min(90vw,360px);background:#c60102;color:inherit;border:1px solid;border-radius:20px;padding:22px;font:16px/1.5 Pretendard}
-.note-dialog::backdrop{background:#59000099;backdrop-filter:blur(10px)}
-.note-dialog h2{font-size:20px;margin:0 0 18px}
-.note-dialog :is(input,textarea){display:block;width:100%;font:inherit;background:transparent;color:inherit;border:1px solid;border-radius:10px;padding:10px;margin:5px 0 14px;user-select:text;-webkit-user-select:text}
-.note-dialog textarea{height:112px}
-.note-dialog button{position:relative;width:50%;min-height:44px}
-.note-dialog button:after{inset:0}
-.note-dialog button:disabled{opacity:.5}
-
-.story-guide{position:fixed;inset:0;border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:transparent;color:inherit}
-.story-guide[open]{display:flex;flex-direction:column;overflow:auto}
-.story-guide::backdrop{background:linear-gradient(#95000090,#ad0303 48%);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.story-guide>div{width:min(100%,440px);margin:auto auto 0;padding:46px 24px calc(32px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#ad0303 42px);font:15px/1.45 Pretendard}
-.story-guide h2{font:400 20px/1.4 Orbitron;margin:0}
-.story-value,.story-actions{display:flex;justify-content:space-between;gap:16px;align-items:center}
-.story-value{margin:4px 0 28px}
-.story-value span{font:400 15px/1.6 Orbitron,Pretendard;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-.story-guide button{position:relative;min-height:44px;min-width:44px}
-.story-guide button:after{inset:0}
-.story-guide p{word-break:keep-all;margin:0}
-.story-feedback{min-height:38px;padding-top:6px;font-size:13px}
-@media(prefers-reduced-motion:no-preference){
- .story-guide[open]>div{animation:story-entry .55s cubic-bezier(.22,.7,.2,1)}
- @keyframes story-entry{from{transform:translateY(42px);opacity:0}}
+.footer-status{font:14px/1.5 Pretendard;word-break:keep-all}
+.privacy :is(.story-actions,form) button,.story-value button{position:relative;min-height:44px;min-width:44px}
+.privacy button:after{inset:0}
+.privacy button:disabled{opacity:.5}
+.note-dialog label{display:block;margin-top:18px}
+.note-dialog :is(input,textarea){
+ display:block;width:100%;padding:8px 0;margin-top:4px;border:0;border-radius:0;
+ border-bottom:1px solid #f6edae80;background:transparent;color:inherit;
+ font:16px/1.55 Pretendard;user-select:text;-webkit-user-select:text;resize:none
 }
+.note-dialog textarea{height:104px}
+.note-dialog button,.story-actions{margin-top:16px}
+.story-value{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:-10px 0 24px}
+.story-value span{font-family:Orbitron,Pretendard,sans-serif;word-break:normal;user-select:text;-webkit-user-select:text}
+.story-feedback{min-height:26px;padding-top:6px;font-size:13px}

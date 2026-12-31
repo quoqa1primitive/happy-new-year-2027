@@ -316,27 +316,13 @@ function wheel(track,i,edit,signal,entering){
 const service=window.cardService
 let reportFile=null
 function privacy(pulling=false){
- if(document.querySelector('dialog.privacy'))return
- const dlg=add('dialog','privacy','',null,document.body)
- const veil=add('div','veil','',null,document.body)
- // Move gradient masks over inert, pre-blurred copies of the stationary page.
- veil.inert=true
- veil.setAttribute('aria-hidden','true')
- for(const radius of [1.5,5,11,26]){
-   const fog=add('div','fog','',null,veil)
-   const copy=panel.cloneNode(true)
-   copy.removeAttribute('id')
-   copy.className='reflection'
-   fog.append(copy)
-   fog.style.setProperty('--radius',radius+'px')
- }
- const sheet=add('div','notice','',null,dlg)
+ if(stage===9||pulling&&stage!==-1)return
+ return openSheet('',(dlg,sheet)=>{
  const title=add('h2','','',null,sheet)
  add('span','','how your data is used',null,title).lang='en'
  add('span','','개인정보 이용 안내',null,title).lang='ko'
  title.id='privacy-title'
  // Focus the stationary viewport. WebKit scrolls an offscreen autofocus target into view.
- dlg.autofocus=true
  dlg.setAttribute('aria-labelledby',title.id)
  const lines=service?service.notice:[
   '입력한 생년월일과 시각, 성별, MBTI는 브라우저 안에서만 처리해요.',
@@ -355,76 +341,7 @@ function privacy(pulling=false){
    if(english?.[i])add('span','',english[i],null,pair).lang='en'
    add('span','',line,null,pair).lang='ko'
  })
- let closing=false,drag=null
- function move(y){
-   dlg.style.setProperty('--pull',y+'px')
-   const progress=Math.max(0,1-y/distance)
-   veil.style.setProperty('--front',38*(1-progress)+'dvh')
-   veil.style.setProperty('--visibility',Math.min(1,progress*9))
- }
- function dismiss(){
-   if(closing)return
-   closing=true
-   dlg.classList.remove('entering','dragging','open')
-   dlg.style.removeProperty('--pull')
-   const finish=()=>{if(dlg.open)dlg.close()}
-   if(reduced())finish()
-   else Promise.allSettled(sheet.getAnimations().map(a=>a.finished)).then(finish)
- }
- dlg.oncancel=e=>{e.preventDefault();dismiss()}
- const signal=session.signal
- function cleanup(){
-   signal.removeEventListener('abort',cleanup)
-   veil.remove()
-   dlg.remove()
- }
- signal.addEventListener('abort',cleanup,{once:true})
- dlg.onclose=cleanup
- dlg.onpointerdown=e=>{
-   if(!e.isPrimary||e.button!==0||closing)return
-   drag={id:e.pointerId,start:e.clientY,scroll:sheet.scrollTop,y:0,time:e.timeStamp}
- }
- dlg.onpointermove=e=>{
-   if(!drag||drag.id!==e.pointerId||closing)return
-   const delta=e.clientY-drag.start
-   if(!drag.active){
-     if(Math.abs(delta)<5)return
-     drag.active=true
-     dlg.setPointerCapture(e.pointerId)
-     dlg.classList.remove('entering')
-     dlg.classList.add('dragging')
-   }
-   sheet.scrollTop=Math.max(0,drag.scroll-delta)
-   drag.y=drag.scroll>1?0:Math.max(0,delta)
-   move(drag.y)
- }
- dlg.onpointerup=dlg.onpointercancel=e=>{
-   if(!drag||drag.id!==e.pointerId)return
-   const {y,time}=drag
-   drag=null
-   dlg.classList.remove('dragging')
-   if(e.type==='pointerup'&&(y>Math.min(125,dlg.clientHeight*.16)||y>36&&y/(e.timeStamp-time)>.55))dismiss()
-   else move(0)
- }
-
- dlg.showModal()
- const distance=dlg.clientHeight-sheet.offsetTop-title.offsetTop
- function open(){
-   if(closing)return
-   dlg.classList.remove('dragging')
-   dlg.classList.add('open','entering')
-   move(0)
-   sheet.addEventListener('transitionend',()=>dlg.classList.remove('entering'),{once:true})
- }
- if(!pulling){open();return}
- dlg.classList.add('open','dragging')
-
- function pull(dy){
-   const y=Math.max(0,distance-dy)
-   move(y)
-
- }
- return {pull,open,dismiss}
+ },pulling,session.signal)
 }
 function welcomeGesture(signal){
  let gesture

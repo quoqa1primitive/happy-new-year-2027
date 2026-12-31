@@ -74,11 +74,15 @@ async function readingImage(hero,article){
  throw Error('Image export failed')
 }
 
-const footerLabels=['이미지 저장하기','인스타 스토리로 공유','유택과 사주 교환','유택에게 따뜻한 한마디']
+const footerLabels=[
+ ['Save Image','이미지 저장하기'],
+ ['Post to Stories','스토리 올리기'],
+ ['Swap Fortunes with Me','제작자와 사주 풀이 교환하기'],
+ ['Drop Me a Line','제작자에게 한마디']
+]
 function storyGuide(hero,song){
- const dialog=add('dialog','story-guide','',null,document.body)
+ return openSheet('story-guide',(dialog,content,dismiss)=>{
  dialog.setAttribute('aria-label','인스타그램 스토리 공유')
- const content=add('div','','',null,dialog)
  const copies=[]
  function line(title,value,label){
    add('h2','',title,null,content).lang='en'
@@ -109,7 +113,6 @@ function storyGuide(hero,song){
  const feedback=add('div','story-feedback','',null,content)
  feedback.setAttribute('role','status')
  const actions=add('div','story-actions','',null,content)
- add('button','link','취소',null,actions).onclick=()=>dialog.close()
  const file=storyFile(hero)
  const share=!!navigator.share&&navigator.canShare?.({files:[file]})
  const proceed=add('button','link',share?'Share to Instagram ↗':'스토리 이미지 저장',null,actions)
@@ -118,7 +121,7 @@ function storyGuide(hero,song){
      try{
        proceed.disabled=true
        await navigator.share({files:[file]})
-       dialog.close()
+       dismiss()
        return
      }catch(error){
        proceed.disabled=false
@@ -126,16 +129,30 @@ function storyGuide(hero,song){
      }
    }
    downloadCard(file,file.name)
-   dialog.close()
+   dismiss()
  }
- dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
- dialog.onclose=()=>dialog.remove()
- dialog.showModal()
+ })
 }
 
 function readingFooter(card,hero,details,song){
  const footer=add('footer','trade','')
- const [save,story,exchange,note]=footerLabels.map(label=>add('button','',label,null,footer))
+ const grid=add('div','footer-grid','',null,footer)
+ // Keep vertical scrolling native, including swipes that start on a pebble.
+ let press
+ grid.onpointerdown=e=>{press={id:e.pointerId,y:e.clientY,dragged:false}}
+ grid.onpointermove=grid.onpointerup=grid.onpointercancel=e=>{
+   if(press?.id===e.pointerId&&(e.type==='pointercancel'||Math.abs(e.clientY-press.y)>9))press.dragged=true
+ }
+ grid.addEventListener('click',e=>{
+   if(press?.dragged&&e.detail>0){e.preventDefault();e.stopPropagation()}
+   press=null
+ },true)
+ const [save,story,exchange,note]=footerLabels.map(([en,ko])=>{
+   const button=add('button','footer-pebble','',null,grid)
+   add('span','',en,null,button).lang='en'
+   add('span','',ko,null,button).lang='ko'
+   return button
+ })
  const status=add('div','footer-status','',null,footer)
  status.setAttribute('role','status')
  const reply=add('div','','',null,footer)
@@ -152,10 +169,12 @@ function readingFooter(card,hero,details,song){
  story.onclick=()=>storyGuide(hero,song)
  exchange.disabled=!card||!service?.trade
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
- note.onclick=()=>{
-   const dialog=add('dialog','note-dialog','',null,document.body)
-   add('h2','',footerLabels[3],null,dialog)
-   const form=add('form','','',null,dialog)
+ note.onclick=()=>openSheet('note-dialog',(dialog,content,dismiss)=>{
+   dialog.setAttribute('aria-label',footerLabels[3][1])
+   const title=add('h2','','',null,content)
+   add('span','',footerLabels[3][0],null,title).lang='en'
+   add('span','',footerLabels[3][1],null,title).lang='ko'
+   const form=add('form','','',null,content)
    const field=(tag,label,max)=>{
      const row=add('label','',label,null,form)
      const input=add(tag,'','',null,row)
@@ -167,9 +186,6 @@ function readingFooter(card,hero,details,song){
    const message=field('textarea','한마디',500)
    const hint=add('p','',service?.sendNote?'유택이 볼 수 있도록 이름과 메시지, 보낸 시각을 Cloudflare에 저장해요.':'미리보기에서는 메시지를 보내거나 저장하지 않아요.',null,form)
    hint.setAttribute('role','status')
-   const cancel=add('button','link','취소',null,form)
-   cancel.type='button'
-   cancel.onclick=()=>dialog.close()
    const send=add('button','link','보내기',null,form)
    send.disabled=true
    let id
@@ -181,21 +197,20 @@ function readingFooter(card,hero,details,song){
      event.preventDefault()
      if(send.disabled)return
      id??=crypto.randomUUID()
-     send.disabled=name.disabled=message.disabled=cancel.disabled=true
-     dialog.oncancel=e=>e.preventDefault()
+     send.disabled=name.disabled=message.disabled=true
+     dialog.setAttribute('aria-busy','true')
      try{
        await service.sendNote({id,name:name.value.trim(),message:message.value.trim()})
-       dialog.close()
+       dialog.removeAttribute('aria-busy')
+       dismiss()
        status.textContent='유택에게 한마디를 보냈어요. 고마워요!'
        note.disabled=true
      }catch{
-       dialog.oncancel=null
+       dialog.removeAttribute('aria-busy')
        hint.textContent='전송을 확인하지 못했어요. 다시 시도해 주세요.'
-       send.disabled=name.disabled=message.disabled=cancel.disabled=false
+       send.disabled=name.disabled=message.disabled=false
      }
    }
-   dialog.onclose=()=>dialog.remove()
-   dialog.showModal()
- }
+ })
  return footer
 }
