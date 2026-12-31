@@ -150,6 +150,23 @@ function storyGuide(hero,song){
  })
 }
 
+function freezeFooterOnView(grid){
+ if(reduced()||typeof IntersectionObserver==='undefined')return
+ const active=Array.from(grid.querySelectorAll('button:enabled'))
+ if(!active.length)return
+ grid.classList.add('waiting')
+ const observer=new IntersectionObserver(entries=>{
+   if(!entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.01))return
+   observer.disconnect()
+   grid.classList.remove('waiting')
+   if(reduced())return
+   // Start every background in one frame. Only the first drives the sound.
+   for(const button of active.slice(1))button.classList.add('freezing')
+   solidify(active[0])
+ },{root:panel,threshold:.01})
+ observer.observe(grid)
+}
+
 function readingFooter(card,hero,details,song){
  const footer=add('footer','trade','')
  const grid=add('div','footer-grid','',null,footer)
@@ -186,6 +203,7 @@ function readingFooter(card,hero,details,song){
  story.disabled=!hero
  story.onclick=()=>storyGuide(hero,song)
  exchange.disabled=!card||!service?.trade
+ freezeFooterOnView(grid)
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
  note.onclick=()=>openSheet('note-dialog',(dialog,content,dismiss)=>{
    status.textContent=''

@@ -29,7 +29,7 @@ button.link:enabled:active{
 .intro ~ .privacy-link,.skip,.report .upload:last-child{opacity:.7}
 .skip{top:575px}
 .gender{top:519px}
-.stone,.ready:before,.footer-pebble,.send-pebble:before{
+.stone,.ready:before,.footer-pebble:disabled,.footer-pebble:enabled:after,.send-pebble:before{
  border-radius:16px;background:linear-gradient(var(--gradient,143.74deg),#ffffff14 13.65%,#f6edae52 74.213%);
  box-shadow:inset 0 0 8px #66000040,inset 0 -2px 8px #ffe4b54d,inset 0 2px 8px #ffffff73;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)
@@ -47,7 +47,7 @@ html[data-roll-press] .track ~ .ready:after{
 .ready:before,.send-pebble:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
 /* Four soft fronts meet at the centre of the 45px pebble. */
 @property --depth{syntax:"<length>";inherits:false;initial-value:0px}
-.ready.freezing:before,.send-pebble.freezing:before{
+.ready.freezing:before,.send-pebble.freezing:before,.footer-pebble.freezing:after{
  --edge:#000 var(--depth),transparent calc(var(--depth) + 5px);
  mask-image:linear-gradient(to bottom,var(--edge)),linear-gradient(to top,var(--edge)),
             linear-gradient(to left,var(--edge)),linear-gradient(to right,var(--edge));
@@ -56,7 +56,7 @@ html[data-roll-press] .track ~ .ready:after{
 @keyframes solidify{
  from{--depth:-5px;opacity:0}
  40%{opacity:1}
- to{--depth:23px}
+ to{--depth:var(--ice-depth,23px)}
 }
 .row.recess{pointer-events:none}
 .row.recess,.note-dialog :is(input,textarea){
@@ -213,7 +213,9 @@ main.result::-webkit-scrollbar{display:none}
 }
 .result .roulette{position:relative;top:auto;margin:0 auto;pointer-events:none}
 .footer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.trade .footer-pebble{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:12px 6px;border:0;white-space:normal;transition:transform .16s ease-out}
+.footer-grid.waiting .footer-pebble:enabled:after{opacity:0}
+.trade .footer-pebble:enabled:after{--ice-depth:60px;z-index:-1;pointer-events:none}
+.trade .footer-pebble{isolation:isolate;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:12px 6px;border:0;white-space:normal;transition:transform .16s ease-out}
 .footer-pebble:enabled:active{transform:scale(.96)}
 .footer-pebble span:lang(en){font:400 16px/1.28 Orbitron;text-wrap:balance}
 .footer-pebble span:lang(ko){font:400 13px/1.3 Pretendard;opacity:.8;word-break:keep-all}
