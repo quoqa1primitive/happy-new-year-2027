@@ -378,6 +378,9 @@ function welcomeGesture(signal){
 function privacyLink(y){
  add('button','center link privacy-link','how your data is used',y).onclick=()=>privacy()
 }
+panel.addEventListener('animationstart',event=>{
+ if(event.animationName==='solidify'&&event.target.matches('.ready.freezing'))pebbleAudio.freeze()
+})
 function freezeButton(button){
  const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},buttonFreezeDelay)
  session.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})

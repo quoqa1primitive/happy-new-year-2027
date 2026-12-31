@@ -25,6 +25,7 @@ const roulette=(()=>{
   try{
    ac??=new (window.AudioContext||window.webkitAudioContext)()
    ac.resume().catch(()=>{})
+   if(typeof pebbleAudio!=='undefined')pebbleAudio.prepare(ac)
   }catch{}
   if(!loading&&!reduced()){
    video=document.createElement('video')

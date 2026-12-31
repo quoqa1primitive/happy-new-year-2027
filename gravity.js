@@ -1,3 +1,68 @@
+// Share the audio context unlocked by the entry tap with the roulette.
+const pebbleAudio=(()=>{
+ let ac,output,ice,stone,last=-Infinity,freezing
+ const voices=new Set()
+ function prepare(context){
+   if(!context||ac)return
+   ac=context
+   output=ac.createDynamicsCompressor()
+   output.threshold.value=-9
+   output.ratio.value=8
+   output.connect(ac.destination)
+   async function load(name){
+     const res=await fetch('assets/'+name+'.wav')
+     return ac.decodeAudioData(await res.arrayBuffer())
+   }
+   load('ice_freeze_soft_high_spatial').then(b=>ice=b).catch(()=>{})
+   load('pebble_fall_spatial').then(b=>stone=b).catch(()=>{})
+ }
+ function play(buffer,volume,at,offset){
+   if(!buffer||ac.state!=='running'||document.hidden||voices.size>=6)return
+   const src=ac.createBufferSource(),gain=ac.createGain()
+   src.buffer=buffer
+   gain.gain.value=volume
+   src.connect(gain).connect(output)
+   const voice={src,gain}
+   voices.add(voice)
+   src.onended=()=>voices.delete(voice)
+   src.start(at,offset)
+   return voice
+ }
+ function fade(voice){
+   if(!voices.has(voice))return
+   voice.gain.gain.setTargetAtTime(0,ac.currentTime,.012)
+   voice.src.stop(ac.currentTime+.06)
+ }
+ function freeze(){
+   fade(freezing)
+   freezing=play(ice,.68,ac?.currentTime,0)
+ }
+ function impact(speed,delay=0){
+   if(!stone||speed<2.5)return
+   const at=ac.currentTime+delay
+   if(at-last<.115)return
+   if(play(stone,Math.min(.66,.12+speed*.026),at,.072))last=at
+ }
+ function stop(){
+   for(const voice of voices)fade(voice)
+   last=-Infinity
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ return {prepare,freeze,impact,stop}
+})()
+
+// Matter reports new contacts before resolving them. Ignore resting contacts.
+function impacts(engine,hit){
+ Matter.Events.on(engine,'collisionStart',({pairs})=>{
+   let peak=0
+   for(const {bodyA:a,bodyB:b,collision:{normal:n}} of pairs){
+     const speed=(a.velocity.x-b.velocity.x)*n.x+(a.velocity.y-b.velocity.y)*n.y
+     peak=Math.max(peak,Math.abs(speed)*2)
+   }
+   if(peak>=2.5)hit(peak)
+ })
+}
+
 // Fixed 120 Hz integration in Figma pixels. Playback uses the same samples on all displays.
 const pile=new Map()
 const stepMs=1000/120
@@ -43,6 +108,8 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
    }while(count!==resting.size)
    return resting.size===items.length+1
  }
+ const contacts=[]
+ impacts(engine,speed=>contacts.push({tick:items[0].path.length,speed}))
  let quiet=0,best=Infinity,stop=0
  for(let t=0;t<=720&&quiet<14;t++){
    Engine.update(engine,stepMs)
@@ -97,7 +164,10 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
        }
      }
      for(const item of items)item.path.push(item===falling?[x,landing,0]:item.path[0])
-     if(hit||height===705.5)break
+     if(hit||height===705.5){
+       contacts.splice(0,contacts.length,{tick,speed:16})
+       break
+     }
    }
  }
  await Promise.all(items.map(({node,id,path})=>{
@@ -109,6 +179,10 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
      offset:duration<1900?j/(path.length-1):j<=60?j*stepMs/duration:
        (500+1400*(j-60)/(path.length-61))/duration
    }))
+   // The simulation ran ahead, so use the same time mapping as the animation.
+   if(node===el&&!reduced())for(const {tick,speed} of contacts){
+     if(frames[tick])pebbleAudio.impact(speed,frames[tick].offset*duration/1000)
+   }
    return node.animate(frames,{duration:reduced()?0:duration,fill:'both'}).finished
  }))
 }
@@ -129,6 +203,10 @@ function shakeWorld(signal){
  Composite.add(engine.world,[wall(201,748,402,40),wall(201,330,402,40),
    wall(-20,530,40,500),wall(422,530,40,500),...stones.map(s=>s.body)])
  let raf=0,last=0,elapsed=0,sample=-Infinity,ax=0,ay=0,quiet=0
+ let lastShake=-Infinity
+ impacts(engine,speed=>{
+   if(performance.now()-lastShake<450)pebbleAudio.impact(speed)
+ })
  function frame(now){
    raf=0
    if(signal.aborted)return
@@ -152,7 +230,7 @@ function shakeWorld(signal){
    quiet=now-sample>200&&stones.every(({body:b})=>b.speed<.08&&b.angularSpeed<.003)?quiet+1:0
    if(quiet<12)raf=requestAnimationFrame(frame)
  }
- signal.addEventListener('abort',()=>{cancelAnimationFrame(raf);Engine.clear(engine)},{once:true})
+ signal.addEventListener('abort',()=>{cancelAnimationFrame(raf);pebbleAudio.stop();Engine.clear(engine)},{once:true})
  return ([x,y,z],now)=>{
    if(signal.aborted||!stones.length)return
    const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180
@@ -162,6 +240,10 @@ function shakeWorld(signal){
    ax=limit(-x*Math.cos(angle)+y*Math.sin(angle))
    ay=limit(x*Math.sin(angle)+y*Math.cos(angle)-.8*Math.abs(z))
    if(Math.hypot(ax,ay)<.18){ax=ay=0;return}
+   if(Math.hypot(x,y,z)>=7&&now-lastShake>=210){
+     lastShake=now
+     pebbleAudio.impact(8)
+   }
    sample=now
    if(!raf){quiet=0;last=now;raf=requestAnimationFrame(frame)}
  }
