@@ -319,8 +319,7 @@ function privacy(pulling=false){
  if(stage===9||pulling&&stage!==-1)return
  return openSheet('',(dlg,sheet)=>{
  const title=add('h2','','',null,sheet)
- add('span','','how your data is used',null,title).lang='en'
- add('span','','개인정보 이용 안내',null,title).lang='ko'
+ const text=add('div','notice-body','',null,sheet)
  title.id='privacy-title'
  // Focus the stationary viewport. WebKit scrolls an offscreen autofocus target into view.
  dlg.setAttribute('aria-labelledby',title.id)
@@ -336,11 +335,15 @@ function privacy(pulling=false){
    'Your answers and reading aren’t automatically shared with the creator.',
    'GitHub Pages hosts this site and may log your visit.'
  ]
- lines.forEach((line,i)=>{
-   const pair=add('p','','',null,sheet)
-   if(english?.[i])add('span','',english[i],null,pair).lang='en'
-   add('span','',line,null,pair).lang='ko'
+ const toggle=languageSwitch(sheet,lang=>{
+   dlg.lang=lang
+   const ko=lang==='ko'
+   title.textContent=ko?'개인정보 이용 안내':'how your data is used'
+   text.replaceChildren()
+   for(const line of ko?lines:english)add('p','',line,null,text)
+   sheet.scrollTop=0
  })
+ sheet.prepend(toggle)
  },pulling,session.signal)
 }
 function welcomeGesture(signal){
@@ -413,7 +416,7 @@ function report(){
    const chosen=file.files[0];file.value=''
    if(locked||!chosen)return
    if(!chosen.size||chosen.size>10*1024*1024){
-     hint.textContent='내용이 있는 10MB 이하 파일을 선택해 주세요.'
+     hint.textContent='Choose a non-empty file up to 10 MB.'
      return
    }
    locked=true
@@ -425,7 +428,7 @@ function report(){
      }
    }catch{
      if(!signal.aborted){
-       hint.textContent='파일을 열 수 없어요. 잠금이 없는 PDF, PNG, JPG, WebP 또는 TXT를 선택해 주세요.'
+       hint.textContent='Choose an unlocked PDF, PNG, JPG, WebP or TXT file.'
        locked=false
      }
      return
@@ -528,7 +531,7 @@ function shake(departure){
    }catch{
      roulette.cancel()
      panel.replaceChildren()
-     add('p','hint','잠시 후 다시 시도해 주세요.',355)
+     add('p','hint','Something went wrong. Please try again later.',355)
      add('button','center link','Try again',410).onclick=welcome
    }
  }

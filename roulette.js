@@ -134,17 +134,25 @@ const roulette=(()=>{
      if(!image)return result(card)
      const word=card?.idiom.hanja??designs[attitudes.indexOf(types[pose])][3]
      const [x,y,size]=layout[pose]
+     function label(lang){
+       canvas.lang=lang
+       canvas.setAttribute('aria-label',word+' · '+layout[pose][lang==='ko'?8:7])
+     }
+     label('ko')
+     canvas.setLanguage=lang=>{
+       label(lang)
+       paint(ctx,image,pose,word,500,lang)
+     }
      const lift=result(card,canvas,quiet?null:{
       dx:((804-size)/2-x)/2,dy:((1200-size)/2-y)/2
      })
      hit(1)
      const start=performance.now()
      function reveal(now){
-      paint(ctx,image,pose,word,quiet?500:now-start)
+      paint(ctx,image,pose,word,quiet?500:now-start,canvas.lang)
       if(!quiet&&now-start<500)frame=requestAnimationFrame(reveal)
       else lift?.()
      }
-     canvas.setAttribute('aria-label',word+' · '+layout[pose].slice(7,9).join(' · '))
      reveal(start)
      return
     }
@@ -186,7 +194,7 @@ const roulette=(()=>{
    queue=pending.concat(braking(t,n,target))
   })
  }
- function paint(ctx,img,id,word,t){
+ function paint(ctx,img,id,word,t,lang){
   const [x,y,size,cx,cy,right,base,en,ko,enWidth]=layout[id]
   ctx.clearRect(0,0,804,1200)
   ctx.drawImage(img,x,y,size,size)
@@ -208,8 +216,8 @@ const roulette=(()=>{
    ctx.restore()
   }
   Array.from(word).forEach((c,i)=>text(c,i,cx,cy+i*84,'76px Shippori,serif',i===1?71:68))
-  text(en,4,right,base,'400 40px Orbitron',enWidth)
-  text(ko,5,right,base+50,'400 38px Pretendard',134)
+  if(lang==='en')text(en,5,right,base+50,'400 40px Orbitron',enWidth)
+  else text(ko,5,right,base+50,'400 38px Pretendard',134)
  }
  return {prepare,run,cancel,unlock}
 })()

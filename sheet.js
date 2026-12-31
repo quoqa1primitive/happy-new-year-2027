@@ -108,3 +108,25 @@ function openSheet(kind,build,pulling=false,signal){
  }
  return {pull,open,dismiss}
 }
+
+// Each view starts in Korean. Both buttons remain in place when copy reflows.
+function languageSwitch(parent,renderLanguage){
+ const group=add('div','language-switch','',null,parent)
+ group.lang='en'
+ group.setAttribute('role','group')
+ group.setAttribute('aria-label','Language')
+ const buttons=['Kor','Eng'].map((label,index)=>{
+   const button=add('button','',label,null,group)
+   button.type='button'
+   button.setAttribute('aria-label',index?'English':'한국어')
+   button.onclick=()=>select(index)
+   return button
+ })
+ function select(index){
+   if(buttons[index].getAttribute('aria-pressed')==='true')return
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(index===j)))
+   renderLanguage(index?'en':'ko')
+ }
+ select(0)
+ return group
+}

@@ -20,7 +20,7 @@
  async function post(path,data){
    const response=await fetch(api+path,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
      headers:{'X-Card':'2027',Authorization:'Bearer '+password,'Content-Type':'application/json'},
-     body:JSON.stringify(data),signal:AbortSignal.timeout(120000)})
+     body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/generate'?180000:120000)})
    if(!response.ok)throw Error(String(response.status))
    return response.json()
  }
@@ -48,7 +48,7 @@
        }finally{request=null}
      }
      const app=document.createElement('script')
-     app.src='demo.js?v=73'
+     app.src='demo.js?v=75'
      document.body.append(app)
    }catch(error){
      password=null

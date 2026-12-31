@@ -75,14 +75,14 @@ async function readingImage(hero,article){
 }
 
 const footerLabels=[
- ['Save Image','이미지 저장하기'],
- ['Post to Stories','스토리 올리기'],
- ['Swap Fortunes with Me','제작자와 사주 풀이 교환하기'],
- ['Drop Me a Line','제작자에게 한마디']
+ 'Save Image',
+ 'Post to Stories',
+ 'Swap Fortunes with Me',
+ 'Drop Me a Line'
 ]
 function storyGuide(hero,song){
  return openSheet('story-guide',(dialog,content,dismiss)=>{
- dialog.setAttribute('aria-label','인스타그램 스토리 공유')
+ dialog.setAttribute('aria-label','Share to Instagram Stories')
  const copies=[]
  function line(title,value,label){
    add('h2','',title,null,content).lang='en'
@@ -90,32 +90,32 @@ function storyGuide(hero,song){
    const text=add('span','',value,null,row)
    const copy=add('button','copy-icon','',null,row)
    copy.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></g><path class="check" d="m4 12 5 5 11-11"/></svg>'
-   copy.setAttribute('aria-label',label+' 복사')
+   copy.setAttribute('aria-label','Copy '+label.toLowerCase())
    copies.push(copy)
    copy.onclick=async()=>{
      try{
        await navigator.clipboard.writeText(value)
        for(const button of copies)button.classList.toggle('copied',button===copy)
-       feedback.textContent=label+' 복사 완료'
+       feedback.textContent=label+' copied.'
      }catch{
        const range=document.createRange()
        range.selectNodeContents(text)
        const selection=window.getSelection()
        selection.removeAllRanges()
        selection.addRange(range)
-       feedback.textContent='텍스트를 길게 눌러 복사해 주세요.'
+       feedback.textContent='Press and hold the text to copy it.'
      }
    }
  }
- line("Don’t forget to tag me.",'@tiktaek_','계정')
- line('Your soundtrack.',song.title+' — '+song.artist,'추천곡')
- add('p','','스토리에서 @tiktaek_을 언급하고 음악 스티커로 추천곡을 찾아보세요.',null,content)
+ line("Don’t forget to tag me.",'@tiktaek_','Username')
+ line('Your soundtrack.',song.title+' — '+song.artist,'Song')
+ add('p','','Mention @tiktaek_ in your story and use the music sticker to find your song.',null,content)
  const feedback=add('div','story-feedback','',null,content)
  feedback.setAttribute('role','status')
  const actions=add('div','story-actions','',null,content)
  const file=storyFile(hero)
  const share=!!navigator.share&&navigator.canShare?.({files:[file]})
- const proceed=add('button','send-pebble',share?'Share to Instagram ↗':'스토리 이미지 저장',null,actions)
+ const proceed=add('button','send-pebble',share?'Share to Instagram ↗':'Save Story Image',null,actions)
  proceed.onclick=async()=>{
    if(share){
      try{
@@ -147,10 +147,10 @@ function readingFooter(card,hero,details,song){
    if(press?.dragged&&e.detail>0){e.preventDefault();e.stopPropagation()}
    press=null
  },true)
- const [save,story,exchange,note]=footerLabels.map(([en,ko])=>{
+ const [save,story,exchange,note]=footerLabels.map(en=>{
    const button=add('button','footer-pebble','',null,grid)
    add('span','',en,null,button).lang='en'
-   add('span','',ko,null,button).lang='ko'
+
    return button
  })
  const status=add('div','footer-status','',null,footer)
@@ -159,11 +159,13 @@ function readingFooter(card,hero,details,song){
  add('small','','© 2027 Yutaek Song',null,footer)
  save.onclick=async()=>{
    if(save.getAttribute('aria-busy')==='true')return
+   const choices=panel.querySelectorAll('.language-switch button')
+   choices.forEach(b=>b.disabled=true)
    save.setAttribute('aria-busy','true')
    status.textContent=''
    try{downloadCard(await readingImage(hero,details),'2027-saju.png')}
-   catch{status.textContent='이미지를 저장하지 못했어요. 다시 시도해 주세요.'}
-   finally{save.removeAttribute('aria-busy')}
+   catch{status.textContent='Could not save the image. Please try again.'}
+   finally{choices.forEach(b=>b.disabled=false);save.removeAttribute('aria-busy')}
  }
  story.disabled=!hero
  story.onclick=()=>storyGuide(hero,song)
@@ -171,10 +173,10 @@ function readingFooter(card,hero,details,song){
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
  note.onclick=()=>openSheet('note-dialog',(dialog,content,dismiss)=>{
    status.textContent=''
-   dialog.setAttribute('aria-label',footerLabels[3][1])
+   dialog.setAttribute('aria-label',footerLabels[3])
    const title=add('h2','','',null,content)
-   add('span','',footerLabels[3][0],null,title).lang='en'
-   add('span','',footerLabels[3][1],null,title).lang='ko'
+   add('span','',footerLabels[3],null,title).lang='en'
+
    const form=add('form','','',null,content)
    const field=(tag,label,max)=>{
      const row=add('label','',label,null,form)
@@ -183,11 +185,11 @@ function readingFooter(card,hero,details,song){
      input.required=true
      return input
    }
-   const name=field('input','보내는 사람',40)
-   const message=field('textarea','한마디',500)
-   const hint=add('p','',service?.sendNote?'유택이 볼 수 있도록 이름과 메시지, 보낸 시각을 Cloudflare에 저장해요.':'미리보기에서는 메시지를 보내거나 저장하지 않아요.',null,form)
+   const name=field('input','Your name',40)
+   const message=field('textarea','Message',500)
+   const hint=add('p','',service?.sendNote?'Your name, message and the time you send it are saved on Cloudflare for Yutaek to read.':'Messages are not sent or saved in this preview.',null,form)
    hint.setAttribute('role','status')
-   const send=add('button','send-pebble','보내기',null,form)
+   const send=add('button','send-pebble','Send',null,form)
    send.disabled=true
    let id
    form.oninput=()=>{
@@ -204,10 +206,10 @@ function readingFooter(card,hero,details,song){
        await service.sendNote({id,name:name.value.trim(),message:message.value.trim()})
        dialog.removeAttribute('aria-busy')
        dismiss()
-       status.textContent='메시지가 전송되었습니다.'
+       status.textContent='Message sent.'
      }catch{
        dialog.removeAttribute('aria-busy')
-       hint.textContent='전송을 확인하지 못했어요. 다시 시도해 주세요.'
+       hint.textContent='Could not confirm delivery. Please try again.'
        send.disabled=name.disabled=message.disabled=false
      }
    }
