@@ -14,6 +14,10 @@ function storyFile(hero){
  ctx.fillStyle='#c60102'
  ctx.fillRect(0,0,1080,1920)
  ctx.drawImage(hero,0,154,1080,1612)
+ ctx.font='400 34px Orbitron, sans-serif'
+ ctx.fillStyle='#ffedac'
+ ctx.textAlign='center'
+ ctx.fillText('@tiktaek_',540,1610)
  const data=atob(page.toDataURL().split(',')[1])
  return new File([Uint8Array.from(data,c=>c.charCodeAt(0))],'2027-story.png',{type:'image/png'})
 }
@@ -114,7 +118,6 @@ function readingFooter(card,hero,details){
      }
    }catch(error){if(error.name==='AbortError')return}
    downloadCard(file,file.name)
-   status.textContent='저장한 이미지를 인스타그램 스토리에 올려 주세요.'
  }
  exchange.disabled=!card||!service?.trade
  if(!exchange.disabled)exchange.onclick=()=>service.trade(card,reply)
