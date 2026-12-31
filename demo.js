@@ -1,3 +1,144 @@
+// The welcome notice and both result actions share the same gesture and blur.
+function openSheet(kind,build,pulling=false,signal){
+ const existing=document.querySelector('dialog.privacy')
+ if(existing?.open)return
+ if(existing){
+   if(existing.nextElementSibling?.classList.contains('veil'))existing.nextElementSibling.remove()
+   existing.remove()
+ }
+ const dlg=add('dialog','privacy','',null,document.body)
+ const veil=add('div','veil','',null,document.body)
+ // Move gradient masks over inert, pre-blurred copies of the stationary page.
+ veil.inert=true
+ veil.setAttribute('aria-hidden','true')
+ for(const radius of [1.5,5,11,26]){
+   const fog=add('div','fog','',null,veil)
+   const copy=panel.cloneNode(true)
+   copy.removeAttribute('id')
+   copy.classList.add('reflection')
+   fog.append(copy)
+   copy.scrollTop=panel.scrollTop
+   // Canvas pixels aren't cloned. Avoid allocating four offscreen bitmaps.
+   const art=panel.querySelector('canvas.roulette')
+   if(art&&art.getBoundingClientRect().bottom>0){
+     copy.querySelector('canvas.roulette').getContext('2d').drawImage(art,0,0)
+   }
+   fog.style.setProperty('--radius',radius+'px')
+ }
+ const sheet=add('div','notice','',null,dlg)
+ if(kind)dlg.classList.add(kind)
+ dlg.autofocus=true
+ try{build(dlg,sheet,dismiss)}
+ catch(error){veil.remove();dlg.remove();throw error}
+ let closing=false,drag=null
+ function move(y){
+   dlg.style.setProperty('--pull',y+'px')
+   const progress=Math.max(0,1-y/distance)
+   veil.style.setProperty('--front',38*(1-progress)+'dvh')
+   veil.style.setProperty('--visibility',Math.min(1,progress*9))
+ }
+ function dismiss(){
+   if(closing||dlg.hasAttribute('aria-busy'))return
+   closing=true
+   if(dlg.contains(document.activeElement))document.activeElement.blur()
+   dlg.classList.remove('entering','dragging','open')
+   dlg.style.removeProperty('--pull')
+   const finish=()=>{if(dlg.open)dlg.close()}
+   if(reduced())finish()
+   else Promise.allSettled(sheet.getAnimations().map(a=>a.finished)).then(finish)
+ }
+ dlg.oncancel=e=>{e.preventDefault();dismiss()}
+
+ const viewport=window.visualViewport
+ function fitKeyboard(){
+   dlg.style.setProperty('--available',viewport.height+'px')
+   dlg.style.setProperty('--keyboard-top',viewport.offsetTop+'px')
+ }
+ if(kind==='note-dialog'&&viewport){
+   fitKeyboard()
+   viewport.addEventListener('resize',fitKeyboard)
+   viewport.addEventListener('scroll',fitKeyboard)
+ }
+ function cleanup(){
+   viewport?.removeEventListener('resize',fitKeyboard)
+   viewport?.removeEventListener('scroll',fitKeyboard)
+   signal?.removeEventListener('abort',cleanup)
+   veil.remove()
+   dlg.remove()
+ }
+ signal?.addEventListener('abort',cleanup,{once:true})
+ dlg.onclose=cleanup
+ dlg.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0||closing||dlg.hasAttribute('aria-busy')||e.target.closest('input,textarea'))return
+   drag={id:e.pointerId,start:e.clientY,scroll:sheet.scrollTop,y:0,time:e.timeStamp}
+ }
+ dlg.onpointermove=e=>{
+   if(!drag||drag.id!==e.pointerId||closing)return
+   const delta=e.clientY-drag.start
+   if(!drag.active){
+     if(Math.abs(delta)<5)return
+     drag.active=true
+     dlg.setPointerCapture(e.pointerId)
+     dlg.classList.remove('entering')
+     dlg.classList.add('dragging')
+   }
+   sheet.scrollTop=Math.max(0,drag.scroll-delta)
+   drag.y=drag.scroll>1?0:Math.max(0,delta)
+   move(drag.y)
+ }
+ dlg.onpointerup=dlg.onpointercancel=e=>{
+   if(!drag||drag.id!==e.pointerId)return
+   const {y,time}=drag
+   drag=null
+   dlg.classList.remove('dragging')
+   if(e.type==='pointerup'&&(y>Math.min(125,dlg.clientHeight*.16)||y>36&&y/(e.timeStamp-time)>.55))dismiss()
+   else move(0)
+ }
+
+ try{dlg.showModal()}
+ catch(error){cleanup();throw error}
+ const distance=dlg.clientHeight-sheet.offsetTop-sheet.firstElementChild.offsetTop
+ function open(){
+   if(closing||dlg.hasAttribute('aria-busy'))return
+   dlg.classList.remove('dragging')
+   dlg.classList.add('open','entering')
+   move(0)
+   sheet.addEventListener('transitionend',()=>dlg.classList.remove('entering'),{once:true})
+ }
+ if(!pulling)open()
+ else dlg.classList.add('open','dragging')
+
+ function pull(dy){
+   const y=Math.max(0,distance-dy)
+   move(y)
+
+ }
+ return {pull,open,dismiss}
+}
+
+// Each view starts in Korean. Both buttons remain in place when copy reflows.
+function languageSwitch(parent,renderLanguage){
+ const group=add('div','language-switch','',null,parent)
+ group.lang='en'
+ group.setAttribute('role','group')
+ group.setAttribute('aria-label','Language')
+ const buttons=['Kor','Eng'].map((label,index)=>{
+   const button=add('button','',label,null,group)
+   button.type='button'
+   button.setAttribute('aria-label',index?'English':'한국어')
+   button.onclick=()=>select(index)
+   return button
+ })
+ function select(index){
+   if(buttons[index].getAttribute('aria-pressed')==='true')return
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(index===j)))
+   renderLanguage(index?'en':'ko')
+ }
+ select(0)
+ return group
+}
+
+;
 const panel=document.querySelector('main')
 // Let iOS Safari apply :active to touch targets without delaying scrolling.
 document.addEventListener('touchstart',()=>{},{passive:true})
@@ -32,7 +173,7 @@ const choices=[range(127,1900),'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'
 const defaults=[2000,'JAN',1,12,0,'Female','INTJ']
 const gradients=[143.738,141.527,137.755,135.39,138.203,150,143.74]
 const rollFreezeDelay=500,buttonFreezeDelay=1000
-const shakeOffset=30,shakeLift=264-shakeOffset
+const shakeOffset=30,shakeLift=(typeof pileFloor==="number"?pileFloor:728)-(464+shakeOffset)
 const values=[]
 let stage,session,locked=false
 function label(i,v){
@@ -350,14 +491,14 @@ function welcomeGesture(signal){
  let gesture
  const opts={signal,capture:true}
  window.addEventListener('pointerdown',e=>{
-   if(!e.isPrimary||e.button!==0||document.querySelector('dialog'))return
+   if(!e.isPrimary||e.button!==0||document.querySelector('dialog[open]'))return
    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp}
  },opts)
  window.addEventListener('pointermove',e=>{
    if(!gesture||gesture.id!==e.pointerId)return
    const dy=gesture.y-e.clientY
    if(!gesture.view){
-     if(Math.max(Math.abs(e.clientX-gesture.x),Math.abs(dy))<3)return
+     if(Math.max(Math.abs(e.clientX-gesture.x),Math.abs(dy))<10)return
      if(dy<=Math.abs(e.clientX-gesture.x)){gesture=null;return}
      gesture.view=privacy(true)
    }
@@ -375,7 +516,7 @@ function welcomeGesture(signal){
  window.addEventListener('pointerup',release,opts)
  window.addEventListener('pointercancel',release,opts)
  window.addEventListener('wheel',e=>{
-   if(!e.ctrlKey&&e.deltaY>0&&e.deltaY>Math.abs(e.deltaX)&&!document.querySelector('dialog'))privacy()
+   if(!e.ctrlKey&&e.deltaY>0&&e.deltaY>Math.abs(e.deltaX)&&!document.querySelector('dialog[open]'))privacy()
  },{signal,passive:true})
 }
 function privacyLink(y){

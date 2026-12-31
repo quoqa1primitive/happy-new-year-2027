@@ -102,6 +102,8 @@ function impacts(engine,hit){
 
 // Fixed 120 Hz integration in Figma pixels. Playback uses the same samples on all displays.
 const pile=new Map()
+const pileFloor=768
+const restingCenter=pileFloor-22.5
 const stepMs=1000/120
 function roundedBody(x,y,w,angle){
  const vertices=[]
@@ -119,7 +121,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
  const {Engine,Composite,Bodies,Body}=Matter
  const engine=Engine.create({gravity:{x:0,y:1,scale:.0024},positionIterations:10})
  const wall=(x,y,w,h)=>Bodies.rectangle(x,y,w,h,{isStatic:true})
- const floor=wall(201,748,402,40)
+ const floor=wall(201,pileFloor+20,402,40)
  Composite.add(engine.world,[floor,wall(-20,400,40,800),wall(422,400,40,800)])
  const items=Array.from(panel.querySelectorAll('.stone'),node=>{
    const id=Number(node.dataset.id)
@@ -187,7 +189,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
    const [x,y]=falling.path[0]
    const probe=roundedBody(x,y,el.offsetWidth,0)
    for(let tick=1;;tick++){
-     const height=Math.min(705.5,y+.0012*(tick*stepMs)**2)
+     const height=Math.min(restingCenter,y+.0012*(tick*stepMs)**2)
      Body.setPosition(probe,{x,y:height})
      const hit=fixed.find(b=>Matter.Collision.collides(probe,b))
      let landing=height
@@ -201,7 +203,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
        }
      }
      for(const item of items)item.path.push(item===falling?[x,landing,0]:item.path[0])
-     if(hit||height===705.5){
+     if(hit||height===restingCenter){
        contacts.splice(0,contacts.length,{tick,speed:16,wall:!hit})
        break
      }
@@ -225,7 +227,7 @@ async function fall(el,i,release=[i===1?201:202,399.5,0]){
 }
 
 // The shake screen raises the pile by shakeLift in CSS. Keep the same world
-// coordinates as fall(), including the floor at y=728.
+// coordinates as fall(), with the ceiling and walls relative to the floor.
 function shakeWorld(signal){
  const {Engine,Composite,Bodies,Body}=Matter
  const engine=Engine.create({gravity:{x:0,y:1,scale:.0024},positionIterations:10})
@@ -237,8 +239,8 @@ function shakeWorld(signal){
    body.friction=.27
    return {body,node}
  })
- Composite.add(engine.world,[wall(201,748,402,40),wall(201,330,402,40),
-   wall(-20,530,40,500),wall(422,530,40,500),...stones.map(s=>s.body)])
+ Composite.add(engine.world,[wall(201,pileFloor+20,402,40),wall(201,pileFloor-398,402,40),
+   wall(-20,pileFloor-198,40,500),wall(422,pileFloor-198,40,500),...stones.map(s=>s.body)])
  let raf=0,last=0,elapsed=0,sample=-Infinity,ax=0,ay=0,quiet=0
  let lastShake=-Infinity
  impacts(engine,({speed,wall})=>{

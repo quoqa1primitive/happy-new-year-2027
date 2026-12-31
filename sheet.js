@@ -1,6 +1,11 @@
 // The welcome notice and both result actions share the same gesture and blur.
 function openSheet(kind,build,pulling=false,signal){
- if(document.querySelector('dialog.privacy'))return
+ const existing=document.querySelector('dialog.privacy')
+ if(existing?.open)return
+ if(existing){
+   if(existing.nextElementSibling?.classList.contains('veil'))existing.nextElementSibling.remove()
+   existing.remove()
+ }
  const dlg=add('dialog','privacy','',null,document.body)
  const veil=add('div','veil','',null,document.body)
  // Move gradient masks over inert, pre-blurred copies of the stationary page.
@@ -23,7 +28,8 @@ function openSheet(kind,build,pulling=false,signal){
  const sheet=add('div','notice','',null,dlg)
  if(kind)dlg.classList.add(kind)
  dlg.autofocus=true
- build(dlg,sheet,dismiss)
+ try{build(dlg,sheet,dismiss)}
+ catch(error){veil.remove();dlg.remove();throw error}
  let closing=false,drag=null
  function move(y){
    dlg.style.setProperty('--pull',y+'px')
@@ -89,7 +95,8 @@ function openSheet(kind,build,pulling=false,signal){
    else move(0)
  }
 
- dlg.showModal()
+ try{dlg.showModal()}
+ catch(error){cleanup();throw error}
  const distance=dlg.clientHeight-sheet.offsetTop-sheet.firstElementChild.offsetTop
  function open(){
    if(closing||dlg.hasAttribute('aria-busy'))return
