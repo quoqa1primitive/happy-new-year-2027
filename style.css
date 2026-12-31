@@ -12,6 +12,8 @@ h1,.center{position:absolute;left:50%;transform:translateX(-50%);margin:0;text-a
 h1{--first-item:265px;bottom:calc(874px - var(--first-item) + 41px);left:201.5px}
 h1.gender-heading{--first-item:321px}
 h1.report-heading{--first-item:343.5px;white-space:pre}
+/* Balance the text-heavy opening without shifting the input screens. */
+.intro,.intro ~ .enter,.intro ~ .privacy-link{translate:0 20px}
 .intro{position:absolute;left:60px;top:258px;margin:0;white-space:pre}
 button.link{
  font:400 14px/22px Orbitron,Pretendard,sans-serif;
