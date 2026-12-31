@@ -509,10 +509,6 @@ function shake(departure){
  const signal=session.signal
  const status=add('div','center','Shake your fate',508+shakeOffset)
  status.setAttribute('aria-live','polite')
- if(service){
-   add('p','hint',service.beforeSend,602+shakeOffset)
-   privacyLink(704+shakeOffset)
- }
  if(departure){
    locked=true
    pitchDown(departure).then(()=>{if(!signal.aborted)locked=false})
