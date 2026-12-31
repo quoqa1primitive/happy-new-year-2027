@@ -28,20 +28,34 @@ const examples=[
 ]
 const attitudes=['SO_WHAT','HOW_DARE_YOU','FUCK_IT_LETS_GO','LOOK_AT_ME']
 const fields=['assets','career','acquaintances','family','romance','health_appearance','self_understanding','taste','changing_world']
+// Editorial samples for the offline preview only. Real cards supply all headlines.
+function sampleCard(i){
+ const [, , ,hanja,reading,meaning,,yearly_flow,title,artist]=designs[i]
+ const mottos=['남의 지도에 없는 내 길','다정함에도 적당한 온도가 있어요','발을 떼면 길이 보일 거예요','주머니가 자꾸 좁아지는 이유']
+ const songs=['남의 시선이 신경 쓰이는 아침에','긴 설명 없이도 거절하고 싶은 날','첫 장을 펼칠 때 어울리는 리듬','오늘은 내가 무대 한가운데']
+ const headlines=['장바구니에 하루를 선물해요','내 이름을 걸고 먼저 보여줄 일','초대에 답하기 전 내 저녁부터','가족 안에서 내 몫은 어디까지일까','우리에게 편안한 연락의 간격','어깨가 먼저 알아차린 쉬는 시간','다른 선택을 한 날의 공통점','다시 듣는 두 곡에 숨은 내 취향','새 도구가 내 하루를 바꿀까']
+ return {attitude_type:attitudes[i],
+  idiom:{headline:mottos[i],hanja,reading,meaning,reason:examples[i][0]},
+  reading:{
+   headline:['그래서요? 제 속도로 갈 건데요.','올해는 사양 좀 하겠습니다.','망하면 어때요. 일단 갑시다.','겸손은 작년에 충분히 했어요.'][i],
+   yearly_flow,music:{headline:songs[i],title,artist,reason:examples[i][1]},
+   domains:Object.fromEntries(areas.map(([,observation,suggestion],j)=>[fields[j],{headline:headlines[j],observation,suggestion}]))
+  }}
+}
 function result(card,hero){
  begin(9)
  panel.classList.add('result')
  panel.scrollTop=0
  const pose=new URLSearchParams(location.search).get('pose')
  const i=card?attitudes.indexOf(card.attitude_type):({'0':1,'1':3,'2':0,'3':2}[pose]??0)
- const [name,id,w,word,sound,meaning,,flow,song,artist]=designs[i]
- const idiom=card?.idiom??{hanja:word,reading:sound,meaning,reason:examples[i][0]}
- const reading=card?.reading??{
-   headline:['그래서요? 제 속도로 갈 건데요.','올해는 사양 좀 하겠습니다.','망하면 어때요. 일단 갑시다.','겸손은 작년에 충분히 했어요.'][i],
-   yearly_flow:flow,music:{title:song,artist,reason:examples[i][1]},
-   domains:Object.fromEntries(areas.map(([,observation,suggestion],j)=>[fields[j],{observation,suggestion}]))
+ const [,id,w]=designs[i]
+ const {idiom,reading}=card??sampleCard(i)
+ if(hero){
+   // Keep about 72px between the bottom caption and the opening title.
+   const baseline=[832,890,718,808][i]
+   hero.style.marginBottom=((baseline+50)/2+72-600)+'px'
+   panel.append(hero)
  }
- if(hero)panel.append(hero)
  else{
    const img=add('img','sheep','')
    img.src='assets/'+id+'.png'
@@ -49,31 +63,21 @@ function result(card,hero){
    img.alt=''
  }
  const details=add('article','reading','')
- add('h2','attitude',name,null,details).lang='en'
- add('strong','',reading.headline,null,details)
- add('p','',reading.yearly_flow,null,details)
- const motto=add('section','motto','',null,details)
- add('h3','',idiom.hanja,null,motto)
- add('p','',idiom.reading+' · '+idiom.meaning,null,motto)
- add('p','why',idiom.reason,null,motto)
- const music=add('section','music','',null,details)
- add('h3','','Your song',null,music).lang='en'
- add('p','',reading.music.title+' — '+reading.music.artist,null,music)
- add('p','why',reading.music.reason,null,music)
- const domains=add('section','domains','',null,details)
- add('h3','','올해 바꿔볼 아홉 가지',null,domains)
- for(const [j,key] of fields.entries()){
+ function section(cls,title,paragraphs,quote){
+   const row=add('section',cls,'',null,details)
+   if(title)add('h2','',title,null,row)
+   if(quote)add('blockquote','',quote,null,row)
+   for(const text of paragraphs)add('p','',text,null,row)
+ }
+ section('opening',reading.headline,[reading.yearly_flow])
+ section('motto',idiom.headline,[idiom.hanja+' · '+idiom.reading+' · '+idiom.meaning,idiom.reason])
+ const song=reading.music
+ section('music',song.headline,[song.title+' — '+song.artist,song.reason])
+ for(const key of fields){
    const entry=reading.domains[key]
-   const row=add('section','','',null,domains)
-   add('h4','',areas[j][0],null,row)
-   if(entry.quote)add('blockquote','',entry.quote,null,row)
-   add('p','',entry.observation,null,row)
-   add('p','',entry.suggestion,null,row)
+   section('domain',entry.headline,[entry.observation,entry.suggestion],entry.quote)
  }
- if(reading.blessing){
-   const closing=add('section','blessing','',null,details)
-   add('p','',reading.blessing,null,closing)
- }
+ if(reading.blessing)add('p','blessing',reading.blessing,null,details)
  const trade=add('section','trade','')
  add('h2','','Show me yours,\nI’ll show you mine.',null,trade)
  add('p','','서로의 2027년을 살짝 들여다볼까요?',null,trade)

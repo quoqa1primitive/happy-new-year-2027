@@ -45,16 +45,7 @@ function startMock(){
  panel.classList.remove('result')
  begin()
  const selected=index
- const [, , ,hanja,reading,meaning,,yearly_flow,title,artist]=designs[selected]
- const card={
-  attitude_type:attitudes[selected],
-  idiom:{hanja,reading,meaning,reason:examples[selected][0]},
-  reading:{
-   headline:['그래서요? 제 속도로 갈 건데요.','올해는 사양 좀 하겠습니다.','망하면 어때요. 일단 갑시다.','겸손은 작년에 충분히 했어요.'][selected],
-   yearly_flow,music:{title,artist,reason:examples[selected][1]},
-   domains:Object.fromEntries(areas.map(([,observation,suggestion],i)=>[fields[i],{observation,suggestion}]))
-  }
- }
+ const card=sampleCard(selected)
  const observer=new MutationObserver(()=>{
   if(!panel.querySelector('.reading'))return
   observer.disconnect()
