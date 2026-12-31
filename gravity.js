@@ -1,4 +1,5 @@
 // Share the audio context unlocked by the entry tap with the roulette.
+const minImpactSpeed=.8
 const pebbleAudio=(()=>{
  let ac,output,ice,iceReady,freezing,previous=-1
  const samples=[],recent=[]
@@ -57,18 +58,19 @@ const pebbleAudio=(()=>{
    if(voice)animation.finished.then(()=>fade(voice),()=>fade(voice))
  }
  function impact(speed,delay=0,wall=false){
-   if(!ac||speed<1.35||document.hidden)return
+   if(!ac||speed<minImpactSpeed||document.hidden)return
    // Precomputed drops can compensate for device latency. Live contacts play immediately.
    const latency=(ac.outputLatency||ac.baseLatency||0)+.006
    const at=ac.currentTime+Math.max(0,delay-latency)
    while(recent.length&&recent[0]<at-.3)recent.shift()
    const cluster=recent.filter(t=>at-t<.035).length
-   if(cluster>=3||recent.length>=10)return
+   if(cluster>=5||recent.length>=16)return
    const available=[0,1,2].filter(i=>samples[i])
    if(!available.length)return
    const choices=available.length===1?available:available.filter(i=>i!==previous)
    const i=wall&&choices.includes(0)?0:choices[Math.floor(Math.random()*choices.length)]
-   const level=Math.min(.65,.055+speed*.029)*(i===0?.79:1)/Math.sqrt(1+cluster)
+   const softness=Math.min(1,speed/1.35)
+   const level=softness*Math.min(.65,.055+speed*.029)*(i===0?.79:1)/Math.sqrt(1+cluster)
    const rate=.94+Math.random()*.12
    if(play(samples[i],level,at,i===0?.072:.009,rate)){
      previous=i
@@ -111,14 +113,14 @@ function impacts(engine,hit){
  Matter.Events.on(engine,'collisionStart',({pairs})=>{
    const contacts=[]
    for(const {id,bodyA:a,bodyB:b,collision:{normal:n,supports}} of pairs){
-     if(engine.timing.timestamp-(last.get(id)??-Infinity)<55)continue
+     if(engine.timing.timestamp-(last.get(id)??-Infinity)<35)continue
      const point=supports[0]
      function normalSpeed(body){
        const {position:p,velocity:v,angularVelocity:w}=body
        return (v.x-w*(point.y-p.y))*n.x+(v.y+w*(point.x-p.x))*n.y
      }
      const speed=Math.abs(normalSpeed(a)-normalSpeed(b))*2
-     if(speed<1.35)continue
+     if(speed<minImpactSpeed)continue
      last.set(id,engine.timing.timestamp)
      contacts.push({speed,wall:a.isStatic||b.isStatic})
    }
@@ -270,7 +272,7 @@ function shakeWorld(signal){
  let raf=0,last=0,elapsed=0,sample=-Infinity,ax=0,ay=0,quiet=0
  let lastShake=-Infinity
  impacts(engine,({speed,wall})=>{
-   if(performance.now()-lastShake<850)pebbleAudio.impact(speed,0,wall)
+   if(performance.now()-lastShake<1500)pebbleAudio.impact(speed,0,wall)
  })
  function frame(now){
    raf=0
