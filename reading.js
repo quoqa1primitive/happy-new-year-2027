@@ -101,24 +101,28 @@ function result(card,hero,offset){
  hero.style.transform=heroStart
  details.style.transform=start
  trade.style.transform=start
- const unfold=details.animate([
+ details.style.opacity=0
+ const unfold=[
    {clipPath:'inset(0 0 100% 0)',opacity:0},
    {clipPath:'inset(0 0 '+Math.max(0,details.offsetHeight-panel.clientHeight)+'px 0)',opacity:1}
- ],{duration:500,easing:'ease-out'})
+ ]
  let interrupted=false
  function finish(){
    interrupted=true
-   unfold.cancel()
+   details.style.opacity=''
    for(const el of [hero,details,trade])el.style.transform=''
    panel.removeEventListener('scroll',finish)
  }
  panel.addEventListener('scroll',finish)
  return ()=>{
    if(interrupted)return
+   // Hold the completed lettering in the center before both motions start.
+   const hold={delay:500,fill:'backwards'}
    finish()
+   details.animate(unfold,{...hold,duration:500,easing:'ease-out'})
    for(const el of [hero,details,trade]){
      el.animate([{transform:el===hero?heroStart:start},{transform:'none'}],
-       {duration:900,easing:'cubic-bezier(.42,0,.18,1)'})
+       {...hold,duration:900,easing:'cubic-bezier(.42,0,.18,1)'})
    }
  }
 }
