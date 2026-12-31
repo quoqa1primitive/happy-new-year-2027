@@ -247,6 +247,7 @@ async function choose(i,v,freeze){
  }
  panel.querySelectorAll('.ready,.skip').forEach(n=>n.remove())
  if(i<7&&v!=null){
+   tape.release?.(i)
    await fall(stone(i),i)
  }
  render(i===3&&v===null?5:i+1)
@@ -594,6 +595,7 @@ function report(){
    await new Promise(resolve=>setTimeout(resolve,reduced()?600:1250))
    if(signal.aborted)return
    chip.remove()
+   tape.release?.(7)
    await fall(stone(7),7,[201,366,0])
    if(!signal.aborted)render(8)
  }

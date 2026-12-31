@@ -2,7 +2,7 @@
 const pebbleAudio=(()=>{
  let ac,output,ice,iceReady,freezing,previous=-1
  const samples=[],recent=[]
- let cracking,clicking
+ let cracking,clicking,rewinding
  const voices=new Set()
  function prepare(context){
    if(!context||ac)return
@@ -15,6 +15,7 @@ const pebbleAudio=(()=>{
      const res=await fetch('assets/'+name+'.wav')
      return ac.decodeAudioData(await res.arrayBuffer())
    }
+   load('pebble_rewind_deep_reverb').then(b=>rewinding=b).catch(()=>{})
    load('pebble_ice_break').then(b=>cracking=b).catch(()=>{})
    load('pebble_button_click').then(b=>clicking=b).catch(()=>{})
    iceReady=load('ice_freeze_soft_high_spatial').then(b=>ice=b).catch(()=>{})
@@ -84,7 +85,24 @@ const pebbleAudio=(()=>{
    if(ac.state!=='running')ac.resume().catch(()=>{})
    play(buffer,gain,ac.currentTime,0)
  }
- return {prepare,freeze,impact,stop,click:()=>cue(clicking,.42),crack:()=>cue(cracking,.32),get ready(){return iceReady}}
+ // The source peaks at 1.56 s, followed by a reverb tail. For short
+ // rewinds take a later slice rather than pitching up the whole recording.
+ function rewind(duration){
+   if(!rewinding||duration<.04||document.hidden)return
+   const peak=1.56
+   const rate=Math.min(1.6,peak/duration)
+   const offset=Math.max(0,peak-duration*rate)
+   const now=ac.currentTime
+   const voice=play(rewinding,.2,now,offset,rate)
+   if(!voice)return
+   const level=voice.gain.gain
+   level.setValueAtTime(0,now)
+   level.linearRampToValueAtTime(.2,now+Math.min(.06,duration*.25))
+   level.setValueAtTime(.2,now+duration*.9)
+   level.linearRampToValueAtTime(0,now+duration+.08)
+   voice.src.stop(now+duration+.09)
+ }
+ return {prepare,freeze,impact,stop,rewind,click:()=>cue(clicking,.42),crack:()=>cue(cracking,.32),get ready(){return iceReady}}
 })()
 
 // Matter reports new contacts before resolving them. Ignore resting contacts.

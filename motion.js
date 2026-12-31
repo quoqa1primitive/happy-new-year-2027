@@ -124,6 +124,12 @@ const tape=(()=>{
    if(i>7)return
    marks.set(i,{index:frames.length,positions:new Map(pile)})
  }
+ // The rewind destination and the actual release differ for file chips:
+ // the file's freeze animation runs after mark() but before it drops.
+ function release(i){
+   const entry=marks.get(i)
+   if(entry)entry.dock=frames.length
+ }
  function show(frame){
    if(frame.scene!==scene){
      panel.innerHTML=scene=frame.scene
@@ -153,15 +159,25 @@ const tape=(()=>{
      const end=frames[cursor].time
      const span=end-frames[mark.index].time
      const duration=Math.max(1,Math.min(2200,span*.36))
+     const docks=Array.from(marks.values(),m=>m.dock)
+       .filter(index=>index>=mark.index&&index<=cursor).sort((a,b)=>a-b)
      await new Promise(resolve=>{
        let start
        function tick(now){
-         start??=now
+         if(start==null){
+           start=now
+           pebbleAudio.rewind?.(duration/1000)
+         }
          const t=Math.min(1,(now-start)/duration)
          const time=end-span*(.28*t+.72*t*t)
          if(t===1)cursor=mark.index
          while(cursor>mark.index&&frames[cursor].time>time)cursor--
          show(frames[cursor])
+         // A dropped display frame may cross a docking frame without drawing it.
+         while(docks.length&&cursor<=docks.at(-1)){
+           docks.pop()
+           pebbleAudio.click?.()
+         }
          if(cursor===mark.index)resolve()
          else requestAnimationFrame(tick)
        }
@@ -185,5 +201,5 @@ const tape=(()=>{
    liveStart=null
    frames.length=0;marks.clear();scene=nodes=null
  }
- return {watch,mark,rewind,clear}
+ return {watch,mark,release,rewind,clear}
 })()
