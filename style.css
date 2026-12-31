@@ -8,7 +8,10 @@ main,.reflection{position:absolute;left:50%;top:50%;width:402px;height:874px;tra
 button{cursor:pointer;border:0;background:none;padding:0;color:inherit;font:inherit;white-space:nowrap}
 button:after{content:'';position:absolute;inset:-10px 0}
 h1,.center{position:absolute;left:50%;transform:translateX(-50%);margin:0;text-align:center;white-space:nowrap;font:inherit}
-h1{top:146px;left:201.5px}
+/* Clear space between the two central roll rows: 66px pitch − 25px line box. */
+h1{--first-item:265px;bottom:calc(874px - var(--first-item) + 41px);left:201.5px}
+h1.gender-heading{--first-item:321px}
+h1.report-heading{--first-item:343.5px;white-space:pre}
 .intro{position:absolute;left:60px;top:258px;margin:0;white-space:pre}
 button.link{
  font:400 14px/22px Orbitron,Pretendard,sans-serif;

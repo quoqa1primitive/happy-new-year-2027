@@ -112,7 +112,7 @@ function render(i,edit=false){
  if(i===7){report();if(old&&!reduced())transition(old,panel.querySelector(".report"),previous);return}
  if(i===2)choices[2]=range(days(),1)
  const heading=i<5?'select date & time of birth':i===5?'select your gender':'select your MBTI'
- add('h1','',heading).lang='en'
+ add('h1',i===5?'gender-heading':'',heading).lang='en'
  if([3,4,5].includes(i)){
    const skip=add('button','center link skip'+(i===5?' gender':''),i===5?'Prefer not to say':"I don't know")
    skip.onclick=()=>choose(i,null)
@@ -400,9 +400,9 @@ function report(){
  values.length=7
  const signal=session.signal
  reportFile=null
- add('h1','','Have a Saju report?\nAdd it for a deeper insights.').style.whiteSpace='pre'
+ add('h1','report-heading','Have a Saju report?\nAdd it for a deeper insights.')
  const group=add('div','report','')
- const hint=add('p','hint','',216,group)
+ const hint=add('p','hint','',474,group)
  const file=add('input','','',null,group)
  file.type='file';file.hidden=true
  file.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt'
