@@ -591,6 +591,10 @@ curious about what
 the new year holds for you?
 
 let’s find out.`)
+ const sound=add('p','center sound-hint','',476)
+ sound.lang='en'
+ sound.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>'
+ sound.append('Turn up the sound for the full experience.')
  const enter=add('button','center ready enter','let me in',537)
  const signal=session.signal
  let entering=false
@@ -622,11 +626,7 @@ let’s find out.`)
    tape.watch()
    render(0)
  }
- const sound=add('p','center sound-hint','',600)
- sound.lang='en'
- sound.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>'
- sound.append('Turn up the sound for the full experience.')
- privacyLink(638)
+ privacyLink(602)
  welcomeGesture(session.signal)
 }
 Promise.all(['18px Orbitron','20px Orbitron','18px Pretendard','22px Shippori'].map(font=>document.fonts.load(font))).then(welcome)
