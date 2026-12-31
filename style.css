@@ -284,3 +284,15 @@ main.result::-webkit-scrollbar{display:none}
 
 .privacy.note-dialog .notice.note-complete{padding-block:24px;text-align:center}
 .privacy .note-complete h2{margin:0;font:400 calc(20px * var(--fit,1))/1.4 Orbitron,sans-serif}
+
+@media (prefers-reduced-motion:no-preference){
+ .language-switch.blocked:before{animation:blocked-language 420ms ease-in-out}
+}
+@keyframes blocked-language{
+ 0%,100%{transform:translateX(0)}
+ 33%{transform:translateX(17px)}
+ 45%{transform:translateX(12px)}
+ 56%{transform:translateX(16px)}
+ 68%{transform:translateX(13px)}
+ 80%{transform:translateX(14px)}
+}

@@ -34,7 +34,7 @@ function sampleCard(i){
  const mottos=['남의 지도에 없는 내 길','다정함에도 적당한 온도가 있어요','발을 떼면 길이 보일 거예요','주머니가 자꾸 좁아지는 이유']
  const songs=['남의 시선이 신경 쓰이는 아침에','긴 설명 없이도 거절하고 싶은 날','첫 장을 펼칠 때 어울리는 리듬','오늘은 내가 무대 한가운데']
  const headlines=['장바구니에 하루를 선물해요','내 이름을 걸고 먼저 보여줄 일','초대에 답하기 전 내 저녁부터','가족 안에서 내 몫은 어디까지일까','우리에게 편안한 연락의 간격','어깨가 먼저 알아차린 쉬는 시간','다른 선택을 한 날의 공통점','다시 듣는 두 곡에 숨은 내 취향','새 도구가 내 하루를 바꿀까']
- return {en:sampleEnglish(i),attitude_type:attitudes[i],
+ return {attitude_type:attitudes[i],
   pillars:[['기묘','정축','갑자','경오'],['기묘','정축','정묘','병오'],['기묘','병자','임술','병오'],['기묘','정축','병인','갑오']][i],
   mbti:['INFP','ISFJ','ENTP','ENFJ'][i],
   idiom:{headline:mottos[i],hanja,reading,meaning,reason:examples[i][0]},
@@ -117,8 +117,7 @@ function result(card,hero,offset){
    if(reading.blessing)add('p','blessing',reading.blessing,null,body)
    if(hero&&hero.lang!==lang)hero.setLanguage?.(lang)
  }
- if(source.en)details.prepend(languageSwitch(details,display))
- else display('ko')
+ details.prepend(languageSwitch(details,display,{koreanOnly:true}))
  const trade=readingFooter(card,hero,body,source.reading.music)
  if(!offset)return
  // Match the spinning canvas center before the first reveal frame.
@@ -152,25 +151,4 @@ function result(card,hero,offset){
        {...hold,duration:900,easing:'cubic-bezier(.42,0,.18,1)'})
    }
  }
-}
-function sampleEnglish(i){
- const intro=[
-  ['Trust your own pace','In Saju, Gap wood evokes a tree growing straight up. As an INFP, you may also want your path to feel right. Let’s explore what this year holds and what you could try on your own terms.','So what? I’m going at my own pace.','Sharing more work this year may invite more advice. If every suggestion sends you in a new direction, write down one thing you want to keep before opening your draft.','A path on no one else’s map','Ahaengaso','Go your own way','Whether you’re editing a draft or choosing a date spot, remembering what you wanted can make other opinions less distracting.','When you feel watched','When expectations drown out your taste, the confident chorus can bring you back to your own way.'],
-  ['Kindness with room for yourself','In Saju, Jeong fire is like a lamp. As an ISFJ, you may notice what people need before they ask. Let’s find ways to care for yourself as well as others this year.','I’ll pass this year, thanks.','A job well done may earn you another favor to handle. Before offering your time, mark the evenings you want to keep free.','Even kindness needs limits','Gwayubulgeup','Too much is as bad as too little','Giving up every evening for a colleague or a group of friends can take kindness too far.','No explanation needed','Think of the crisp, decisive chorus when you start explaining why you said no.'],
-  ['Bring an idea to life','In Saju, Im water suggests a broad river. As an ENTP, you might enjoy seeing one idea branch into possibilities. Let’s see which you could try first this year.','What if it flops? Let’s go.','This year brings chances to use what you’ve learned. If your checklist keeps growing, let one person try your idea this week. Start improving it where they hesitate.','The path appears as you step','Yongwangmaejin','Move forward boldly','Share a draft or try a new tool before every last worry disappears.','A rhythm for page one','When the checklist grows, let the beat carry you into the first step you’ve put off.'],
-  ['Give yourself credit','In Saju, Byeong fire represents sunlight. As an ENFJ, a shared win might feel especially good. Let’s explore how your own contribution can shine this year.','I was modest enough last year.','Your role in a team effort could stand out this year. If you tend to credit colleagues first, start your next presentation with one sentence about the problem you solved.','Outgrowing the pocket','Nangjungjichu','Talent shows like an awl poking through a pocket','Your ideas in meetings and your skills with friends are already too visible to hide.','Center stage today','Borrow some of this song’s playful confidence the next time you want to wave away a compliment.']
- ][i]
- const rows=[
-  ['Give your cart a day','The sale deadline catches your eye before you picture using the item.','Find two dates this month when you would use it before paying.'],
-  ['Put your name on it','Each round of feedback takes your draft further from its goal.','Ask which change would help a first-time visitor find their way.'],
-  ['Check your evening first','You end up coordinating everyone’s schedules in the group chat.','Offer two times and let a friend pick the place.'],
-  ['Your role at home','Career questions from family can leave you explaining unfinished thoughts.','Try “I’m talking to two places this month. Let’s talk afterward.”'],
-  ['A comfortable rhythm','Guessing what your date would like leaves little room for your tastes.','Try “I’d love a walk by the river. Will you pick dinner?”'],
-  ['Listen to your shoulders','Keeping up with a workout partner can make the next session feel daunting.','On your next walk, say where you plan to turn back before you start.'],
-  ['The days you chose differently','With several options open, the last opinion you hear can carry extra weight.','Note your first choice and one reason before asking. Read it again tomorrow.'],
-  ['What two favorites reveal','Your photo collection grows, yet your taste feels harder to describe.','Hide the brands in three recent saves and look for recurring colors and textures.'],
-  ['Will a new tool change your day?','Each new tool can leave your usual approach feeling outdated.','Repeat a task from last week with it and count how many revisions you need.']
- ]
- const [title,body,headline,yearly_flow,motto,reading,meaning,reason,song,why]=intro
- return {idiom:{headline:motto,reading,meaning,reason},reading:{preface:{headline:title,body},headline,yearly_flow,music:{headline:song,reason:why},domains:Object.fromEntries(rows.map(([headline,observation,suggestion],j)=>[fields[j],{headline,observation,suggestion}]))}}
 }

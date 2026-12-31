@@ -117,7 +117,7 @@ function openSheet(kind,build,pulling=false,signal){
 }
 
 // Each view starts in Korean. Both buttons remain in place when copy reflows.
-function languageSwitch(parent,renderLanguage){
+function languageSwitch(parent,renderLanguage,{koreanOnly=false}={}){
  const group=add('div','language-switch','',null,parent)
  group.lang='en'
  group.setAttribute('role','group')
@@ -126,7 +126,14 @@ function languageSwitch(parent,renderLanguage){
    const button=add('button','',label,null,group)
    button.type='button'
    button.setAttribute('aria-label',index?'English':'한국어')
+   if(koreanOnly&&index===1)button.setAttribute('aria-disabled','true')
    button.onclick=()=>{
+     if(koreanOnly&&index===1){
+       group.classList.remove('blocked')
+       void group.offsetWidth
+       group.classList.add('blocked')
+       return
+     }
      if(button.getAttribute('aria-pressed')==='true')return
      if(typeof pebbleAudio!=='undefined')pebbleAudio.click?.()
      select(index)
