@@ -137,3 +137,10 @@ function languageSwitch(parent,renderLanguage){
  select(0)
  return group
 }
+
+function solidify(button){
+ button.classList.add('freezing')
+ const animation=button.getAnimations({subtree:true}).find(a=>a.animationName==='solidify')
+ if(typeof pebbleAudio!=='undefined')pebbleAudio.freeze(animation)
+ return animation
+}

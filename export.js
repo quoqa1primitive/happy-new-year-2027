@@ -80,6 +80,16 @@ const footerLabels=[
  'Swap Fortunes with Me',
  'Drop Me a Line'
 ]
+// Keep the label and its hit area stationary while the background freezes.
+function actionIce(button,active){
+ if(!active){
+   button.classList.remove('freezing','frozen')
+   return
+ }
+ if(button.matches('.freezing,.frozen'))return
+ if(reduced())button.classList.add('frozen')
+ else solidify(button)
+}
 function storyGuide(hero,song){
  return openSheet('story-guide',(dialog,content,dismiss)=>{
  dialog.setAttribute('aria-label','Share to Instagram Stories')
@@ -116,6 +126,12 @@ function storyGuide(hero,song){
  const file=storyFile(hero)
  const share=!!navigator.share&&navigator.canShare?.({files:[file]})
  const proceed=add('button','send-pebble',share?'Share to Instagram':'Save Story Image',null,actions)
+ // Wait for the sheet to arrive. A dismissed sheet must not play audio.
+ requestAnimationFrame(async()=>{
+   const slide=content.getAnimations().find(a=>a.transitionProperty==='transform')
+   if(slide)await slide.finished.catch(()=>{})
+   if(dialog.open&&dialog.classList.contains('open'))actionIce(proceed,true)
+ })
  proceed.onclick=async()=>{
    if(share){
      try{
@@ -194,7 +210,9 @@ function readingFooter(card,hero,details,song){
    let id
    form.oninput=()=>{
      id=null
-     send.disabled=!service?.sendNote||!name.value.trim()||!message.value.trim()
+     const complete=Boolean(name.value.trim()&&message.value.trim())
+     send.disabled=!service?.sendNote||!complete
+     actionIce(send,complete)
    }
    form.onsubmit=async event=>{
      event.preventDefault()

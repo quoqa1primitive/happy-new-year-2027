@@ -138,6 +138,13 @@ function languageSwitch(parent,renderLanguage){
  return group
 }
 
+function solidify(button){
+ button.classList.add('freezing')
+ const animation=button.getAnimations({subtree:true}).find(a=>a.animationName==='solidify')
+ if(typeof pebbleAudio!=='undefined')pebbleAudio.freeze(animation)
+ return animation
+}
+
 ;
 const panel=document.querySelector('main')
 // Let iOS Safari apply :active to touch targets without delaying scrolling.
@@ -521,12 +528,6 @@ function welcomeGesture(signal){
 }
 function privacyLink(y){
  add('button','center link privacy-link','how your data is used',y).onclick=()=>privacy()
-}
-function solidify(button){
- button.classList.add('freezing')
- const animation=button.getAnimations({subtree:true}).find(a=>a.animationName==='solidify')
- pebbleAudio.freeze(animation)
- return animation
 }
 function freezeButton(button){
  const signal=session.signal

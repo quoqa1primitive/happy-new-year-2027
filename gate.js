@@ -48,7 +48,7 @@
        }finally{request=null}
      }
      const app=document.createElement('script')
-     app.src='demo.js?v=76'
+     app.src='demo.js?v=78'
      document.body.append(app)
    }catch(error){
      password=null
