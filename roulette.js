@@ -152,9 +152,12 @@ const roulette=(()=>{
    const j=hd?Math.floor(video.currentTime*24):img===sheet[k]?Math.min(71,Math.floor((t-since)*24)+Math.min(23,Math.floor(since*3))):0
    if(img&&(img!==previous?.img||j!==previous.j||k!==previous.k)){
     ctx.clearRect(0,0,804,1200)
+    // All sources share the same square crop. Use the reveal scale while spinning.
+    const size=layout[hd||img===sheet[k]?k:still.indexOf(img)][2]
+    const x=(804-size)/2,y=(1200-size)/2
     const s=img===sheet[k]?384:1080
-    if(hd)ctx.drawImage(img,(k%2)*960,Math.floor(k/2)*960,960,960,0,198,804,804)
-    else ctx.drawImage(img,(j%8)*s,Math.floor(j/8)*s,s,s,0,198,804,804)
+    if(hd)ctx.drawImage(img,(k%2)*960,Math.floor(k/2)*960,960,960,x,y,size,size)
+    else ctx.drawImage(img,(j%8)*s,Math.floor(j/8)*s,s,s,x,y,size,size)
     previous={img,j,k}
    }
    frame=requestAnimationFrame(tick)
