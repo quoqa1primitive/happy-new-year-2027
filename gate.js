@@ -27,6 +27,7 @@
  gate.onsubmit=async e=>{
    e.preventDefault()
    if(button.disabled)return
+   roulette.unlock()
    button.disabled=true
    message.textContent=''
    password=field.value.trim()
@@ -47,7 +48,7 @@
        }finally{request=null}
      }
      const app=document.createElement('script')
-     app.src='demo.js?v=63'
+     app.src='demo.js?v=64'
      document.body.append(app)
    }catch(error){
      password=null

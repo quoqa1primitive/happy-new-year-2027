@@ -21,12 +21,16 @@ const roulette=(()=>{
   fallbackLoading=true
   loadImages(sheet,'webp')
  }
- function prepare(){
+ function unlock(){
   try{
    ac??=new (window.AudioContext||window.webkitAudioContext)()
    ac.resume().catch(()=>{})
    if(typeof pebbleAudio!=='undefined')pebbleAudio.prepare(ac)
   }catch{}
+  return ac
+ }
+ function prepare(){
+  unlock()
   if(!loading&&!reduced()){
    video=document.createElement('video')
    video.muted=true
@@ -209,5 +213,5 @@ const roulette=(()=>{
   text(en,4,right,base,'400 40px Orbitron',enWidth)
   text(ko,5,right,base+50,'400 38px Pretendard',134)
  }
- return {prepare,run,cancel}
+ return {prepare,run,cancel,unlock}
 })()

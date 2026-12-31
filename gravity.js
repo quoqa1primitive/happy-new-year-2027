@@ -1,6 +1,6 @@
 // Share the audio context unlocked by the entry tap with the roulette.
 const pebbleAudio=(()=>{
- let ac,output,ice,stone,last=-Infinity,freezing
+ let ac,output,ice,iceReady,stone,last=-Infinity,freezing
  const voices=new Set()
  function prepare(context){
    if(!context||ac)return
@@ -13,7 +13,7 @@ const pebbleAudio=(()=>{
      const res=await fetch('assets/'+name+'.wav')
      return ac.decodeAudioData(await res.arrayBuffer())
    }
-   load('ice_freeze_soft_high_spatial').then(b=>ice=b).catch(()=>{})
+   iceReady=load('ice_freeze_soft_high_spatial').then(b=>ice=b).catch(()=>{})
    load('pebble_fall_spatial').then(b=>stone=b).catch(()=>{})
  }
  function play(buffer,volume,at,offset){
@@ -21,6 +21,10 @@ const pebbleAudio=(()=>{
    const src=ac.createBufferSource(),gain=ac.createGain()
    src.buffer=buffer
    gain.gain.value=volume
+   if(buffer===ice&&offset>0){
+     gain.gain.setValueAtTime(0,at)
+     gain.gain.linearRampToValueAtTime(volume,at+.008)
+   }
    src.connect(gain).connect(output)
    const voice={src,gain}
    voices.add(voice)
@@ -33,9 +37,17 @@ const pebbleAudio=(()=>{
    voice.gain.gain.setTargetAtTime(0,ac.currentTime,.012)
    voice.src.stop(ac.currentTime+.06)
  }
- function freeze(){
+ async function freeze(animation){
    fade(freezing)
-   freezing=play(ice,.68,ac?.currentTime,0)
+   if(!animation||!iceReady)return
+   await iceReady
+   if(!ice||animation.playState!=='running')return
+   // Match the clip's 550–600ms peak to the fastest part of the 1250ms mask.
+   const elapsed=(animation.currentTime??0)/1000
+   const delay=.05-elapsed-(ac.outputLatency||ac.baseLatency||0)
+   if(elapsed>.3)return
+   const voice=freezing=play(ice,.34,ac.currentTime+Math.max(0,delay),Math.max(0,-delay))
+   if(voice)animation.finished.then(()=>fade(voice),()=>fade(voice))
  }
  function impact(speed,delay=0){
    if(!stone||speed<2.5)return
@@ -48,7 +60,7 @@ const pebbleAudio=(()=>{
    last=-Infinity
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
- return {prepare,freeze,impact,stop}
+ return {prepare,freeze,impact,stop,get ready(){return iceReady}}
 })()
 
 // Matter reports new contacts before resolving them. Ignore resting contacts.

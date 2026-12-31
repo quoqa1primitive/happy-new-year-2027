@@ -213,7 +213,7 @@ function wheel(track,i,edit,signal,entering){
    ready.style.setProperty('--gradient',(gradients[i]??143.74)+'deg')
    paint()
    if(edit||reduced())return
-   ready.classList.add('freezing')
+   solidify(ready)
    // Wait for the background only. The label stays at its final size and opacity.
    ready.freeze=Promise.all(ready.getAnimations({subtree:true})
      .filter(a=>a.animationName==='solidify').map(a=>a.finished))
@@ -378,12 +378,16 @@ function welcomeGesture(signal){
 function privacyLink(y){
  add('button','center link privacy-link','how your data is used',y).onclick=()=>privacy()
 }
-panel.addEventListener('animationstart',event=>{
- if(event.animationName==='solidify'&&event.target.matches('.ready.freezing'))pebbleAudio.freeze()
-})
+function solidify(button){
+ button.classList.add('freezing')
+ const animation=button.getAnimations({subtree:true}).find(a=>a.animationName==='solidify')
+ pebbleAudio.freeze(animation)
+ return animation
+}
 function freezeButton(button){
- const timer=setTimeout(()=>{if(!reduced())button.classList.add('freezing')},buttonFreezeDelay)
- session.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
+ const signal=session.signal
+ const timer=setTimeout(()=>{if(!reduced()&&!signal.aborted)solidify(button)},buttonFreezeDelay)
+ signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
 }
 function attachmentLabel(name){
  const text=name.normalize('NFC')
@@ -431,7 +435,7 @@ function report(){
    values[7]=attachmentLabel(chosen.name)
    group.replaceChildren()
    const chip=add('span','center ready pick upload attachment',values[7],343.5,group)
-   if(!reduced())chip.classList.add('freezing')
+   if(!reduced())solidify(chip)
    await new Promise(resolve=>setTimeout(resolve,reduced()?600:1250))
    if(signal.aborted)return
    chip.remove()
@@ -592,10 +596,33 @@ the new year holds for you?
 
 let’s find out.`)
  const enter=add('button','center ready enter','let me in',537)
- freezeButton(enter)
- enter.onclick=()=>{
+ const signal=session.signal
+ let entering=false
+ const waitForIce=()=>Promise.race([pebbleAudio.ready,new Promise(r=>setTimeout(r,1500))])
+ const timer=setTimeout(async()=>{
+   if(reduced()||!pebbleAudio.ready)return
+   await waitForIce()
+   if(!entering&&!signal.aborted)solidify(enter)
+ },buttonFreezeDelay)
+ signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
+ enter.onclick=async()=>{
+   if(entering)return
+   entering=true
+   clearTimeout(timer)
+   for(const a of enter.getAnimations({subtree:true}))if(a.animationName==='solidify')a.pause()
+   pebbleAudio.stop()
+   roulette.unlock()
    motionPermission??=requestMotionOnEntry()
+   await motionPermission
+   if(signal.aborted)return
    roulette.prepare()
+   // An early tap (or direct, ungated entry) defers the button effect until permission settles.
+   if(!reduced()&&!enter.classList.contains('freezing')){
+     await waitForIce()
+     if(signal.aborted)return
+     await solidify(enter)?.finished.catch(()=>{})
+   }
+   if(signal.aborted)return
    tape.watch()
    render(0)
  }
